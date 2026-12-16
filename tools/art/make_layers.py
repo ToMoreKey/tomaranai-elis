@@ -46,19 +46,28 @@ def cut(name):
     return np.array(Image.open(dst))
 
 
-def diff_layer(base, full, min_area, drop_navy=False):
+def diff_layer(base, full, min_area, drop_navy=False, open_k=3, hole_max=None):
     A = base[..., :3].astype(int); B = full[..., :3].astype(int); fa = full[..., 3]
     d = np.abs(A - B).sum(2)
     m = (d > 45).astype(np.uint8)
-    m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+    m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((open_k, open_k), np.uint8))   # 細い線だけの差分を捨てる
     m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((13, 13), np.uint8))
     n, lab, st, _ = cv2.connectedComponentsWithStats(m)
     keep = np.zeros_like(m)
     for i in range(1, n):
         if st[i, 4] > min_area:
             keep[lab == i] = 1
-    cnts, _ = cv2.findContours(keep, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
-    fill = np.zeros_like(keep); cv2.drawContours(fill, cnts, -1, 1, -1)
+    if hole_max is None:
+        cnts, _ = cv2.findContours(keep, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+        fill = np.zeros_like(keep); cv2.drawContours(fill, cnts, -1, 1, -1)
+    else:
+        # 外周での塗りつぶしはしない（フードや武器が頭を囲むと、頭全体を拾ってしまうため）。小さな穴だけ埋める
+        fill = keep.copy()
+        hn, hl, hs, _ = cv2.connectedComponentsWithStats((keep == 0).astype(np.uint8))
+        for i in range(1, hn):
+            x, y, w, h, area = hs[i]
+            if area <= hole_max and x > 0 and y > 0 and x + w < keep.shape[1] and y + h < keep.shape[0]:
+                fill[hl == i] = 1
     fill[(d < 25) & (keep == 0)] = 0           # 両方で同じ部分（髪・インナー）は素体に任せる
     if drop_navy:                               # 武器レイヤーに素体の紺の袖を入れない
         hsv = cv2.cvtColor(np.ascontiguousarray(full[..., :3]), cv2.COLOR_RGB2HSV)
@@ -108,14 +117,18 @@ def main():
             if nm == kind + '_base':
                 continue
             full = cut(nm)
-            if full.shape[:2] != base.shape[:2]:
-                full = np.array(Image.fromarray(full, 'RGBA').resize((base.shape[1], base.shape[0]), Image.LANCZOS))
+            # 解像度が違う画像（生成AIの出力サイズ違い）は、小さいほうの解像度で差分を取ってから基準サイズに戻す。
+            # 大きいほうに引き伸ばして比べると、線のぼやけが差分として拾われ、輪郭線がレイヤーに混ざるため。
+            small = full.shape[:2] != base.shape[:2]
+            ref = np.array(Image.fromarray(base.astype(np.uint8), 'RGBA').resize((full.shape[1], full.shape[0]), Image.LANCZOS)) if small else base
+            k = full.shape[1] / base.shape[1]
+            up = lambda a: np.array(Image.fromarray(a.astype(np.uint8), 'RGBA').resize((base.shape[1], base.shape[0]), Image.LANCZOS)) if small else a
             if re.match(kind + r'_armor_', nm):
-                saver(diff_layer(base, full, 3000), os.path.join(OUT, 'armor', nm + '.webp'))
+                saver(up(diff_layer(ref, full, int(3000 * k * k), open_k=7 if small else 3, hole_max=1500 if small else None)), os.path.join(OUT, 'armor', nm + '.webp'))
             elif re.match(kind + r'_weapon_', nm):
-                saver(diff_layer(base, full, 1500, drop_navy=(kind == 'roll')), os.path.join(OUT, 'weapon', nm + '.webp'))
+                saver(up(diff_layer(ref, full, int(1500 * k * k), drop_navy=(kind == 'roll'), open_k=7 if small else 3, hole_max=1500 if small else None)), os.path.join(OUT, 'weapon', nm + '.webp'))
             elif re.match(kind + r'_face_', nm):
-                saver(full, os.path.join(OUT, 'elis', nm + '.webp'))
+                saver(up(full), os.path.join(OUT, 'elis', nm + '.webp'))
             else:
                 print('skip (命名規則外):', nm); continue
             made.append(nm)

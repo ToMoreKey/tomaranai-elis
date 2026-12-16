@@ -2,8 +2,9 @@
 const ART={
  roll:{size:320,base:'assets/elis/roll_base.webp',mask:'assets/elis/roll_inner_mask.webp',
   faces:['assets/elis/roll_face_mid.webp','assets/elis/roll_face_fast.webp'], // 中速：目が回る／超高速：真顔
-  armor:{traveler:'assets/armor/roll_armor_00_traveler.webp',raincoat:'assets/armor/roll_armor_01_raincoat.webp',dress:'assets/armor/roll_armor_02_dress.webp'},
-  weapon:{branch:'assets/weapon/roll_weapon_00_branch.webp'}},
+  armor:{traveler:'assets/armor/roll_armor_00_traveler.webp',raincoat:'assets/armor/roll_armor_01_raincoat.webp',dress:'assets/armor/roll_armor_02_dress.webp',
+   spike:'assets/armor/roll_armor_03_spike.webp',plush:'assets/armor/roll_armor_04_plush.webp'},
+  weapon:{branch:'assets/weapon/roll_weapon_00_branch.webp',pointy:'assets/weapon/roll_weapon_01_pointy.webp'}},
  stand:{w:586,h:1000,base:'assets/elis/stand_base.webp',mask:'assets/elis/stand_inner_mask.webp',
   armor:{traveler:'assets/armor/stand_armor_00_traveler.webp',raincoat:'assets/armor/stand_armor_01_raincoat.webp',dress:'assets/armor/stand_armor_02_dress.webp',
    spike:'assets/armor/stand_armor_03_spike.webp',plush:'assets/armor/stand_armor_04_plush.webp'},
