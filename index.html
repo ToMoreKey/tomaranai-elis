@@ -364,7 +364,13 @@ const ART={
    spike:'assets/armor/stand_armor_03_spike.webp',plush:'assets/armor/stand_armor_04_plush.webp'},
   weapon:{branch:'assets/weapon/stand_weapon_00_branch.webp',pointy:'assets/weapon/stand_weapon_01_pointy.webp',lance:'assets/weapon/stand_weapon_02_lance.webp',
    stick:'assets/weapon/stand_weapon_03_stick.webp',sword:'assets/weapon/stand_weapon_04_sword.webp'}}};
+// ボスのイラスト（tools/art/make_bosses.py で作る。読めないときは簡易グラフィック）
+ART.boss={king:'assets/boss/boss_king.webp',tank:'assets/boss/boss_tank.webp',golem:'assets/boss/boss_golem.webp',
+ knight:'assets/boss/boss_knight.webp',maou:'assets/boss/boss_maou.webp'};
 const IMG={};
+// 当たったときに白く光らせるための、白いシルエット（ボスごとに1回だけ作る）
+const WHITE={};
+function whiteOf(key,img){if(!WHITE[key]){const[c,g]=cv2d(img.width,img.height);g.drawImage(img,0,0);g.globalCompositeOperation='source-in';g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);WHITE[key]=c}return WHITE[key]}
 function loadArt(){const list=[];(function walk(o){for(const k in o){const v=o[k];if(typeof v==='string')list.push(v);else if(typeof v==='object')walk(v)}})(ART);
  return Promise.all(list.map(src=>new Promise(res=>{const i=new Image();i.onload=()=>{IMG[src]=i;res()};i.onerror=()=>res();i.src=src})))}
 function cv2d(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return[c,c.getContext('2d')]}
@@ -510,7 +516,7 @@ function startBoss(){
 }
 function updBoss(dt){
  const B=R.boss,home=Math.max(H*.2,96+B.r*1.05),lim=x=>Math.max(road.l+B.r*.6,Math.min(road.r-B.r*.6,x));
- B.t+=dt;B.sq=Math.max(0,B.sq-dt);
+ B.t+=dt;B.sq=Math.max(0,B.sq-dt);B.flash=Math.max(0,(B.flash||0)-dt);
  if(B.ph==='dead'){B.x+=B.fly.vx*dt;B.y+=B.fly.vy*dt;B.fly.s*=Math.pow(.35,dt);B.fly.a+=B.fly.va*dt;
   if(B.fly.s<.1&&!B.gone){B.gone=1;R.parts.push({x:B.x,y:Math.max(30,B.y),vx:0,vy:0,t:0,life:.9,c:'#fff',r:26,star:1})}return}
  if(R.end>0)return;
@@ -527,7 +533,7 @@ function updBoss(dt){
  if(B.ph==='back'){B.y+=(home-B.y)*Math.min(1,dt*3);if(Math.abs(B.y-home)<4){B.ph='idle';B.t=0}}
 }
 function bossHit(B){
- const dmg=S.atk*(1+R.v/300);B.ph='back';B.sq=.3;
+ const dmg=S.atk*(1+R.v/300);B.ph='back';B.sq=.3;B.flash=.2;
  if(dmg>=B.guard&&R.v>=(B.minV||0)){
   B.hp-=dmg;R.combo++;R.maxCombo=Math.max(R.maxCombo,R.combo);
   burst(B.x,B.y+B.r*.5,'#fff',16,420);txt(B.x,B.y+B.r,Math.round(dmg)+' ダメージ','#ffd23f',24);
@@ -800,7 +806,11 @@ function drawBoss(){
  ctx.save();ctx.translate(B.x+(B.ph==='warn'?Math.sin(B.t*60)*3:0),B.y);
  if(B.fly){ctx.rotate(B.fly.a);ctx.scale(B.fly.s,B.fly.s)}
  const q=1+B.sq;ctx.scale(q,1/q);
- ({king:drawKing,tank:drawTank,golem:drawGolem,knight:drawKnight,maou:drawMaou})[B.kind](B.r);ctx.restore();
+ const bi=IMG[ART.boss[B.kind]];
+ if(bi){const D=B.r*2.35;ctx.drawImage(bi,-D/2,-D/2,D,D);
+  if(B.flash>0){ctx.globalAlpha=Math.min(1,B.flash*5);ctx.drawImage(whiteOf(B.kind,bi),-D/2,-D/2,D,D);ctx.globalAlpha=1}}
+ else({king:drawKing,tank:drawTank,golem:drawGolem,knight:drawKnight,maou:drawMaou})[B.kind](B.r);
+ ctx.restore();
 }
 function cutin(text,col){if(standCache&&R){R.cut={t:0,dur:1.15,text,col};SE.cut()}}
 function drawCut(){

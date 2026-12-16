@@ -7,7 +7,7 @@ function startBoss(){
 }
 function updBoss(dt){
  const B=R.boss,home=Math.max(H*.2,96+B.r*1.05),lim=x=>Math.max(road.l+B.r*.6,Math.min(road.r-B.r*.6,x));
- B.t+=dt;B.sq=Math.max(0,B.sq-dt);
+ B.t+=dt;B.sq=Math.max(0,B.sq-dt);B.flash=Math.max(0,(B.flash||0)-dt);
  if(B.ph==='dead'){B.x+=B.fly.vx*dt;B.y+=B.fly.vy*dt;B.fly.s*=Math.pow(.35,dt);B.fly.a+=B.fly.va*dt;
   if(B.fly.s<.1&&!B.gone){B.gone=1;R.parts.push({x:B.x,y:Math.max(30,B.y),vx:0,vy:0,t:0,life:.9,c:'#fff',r:26,star:1})}return}
  if(R.end>0)return;
@@ -24,7 +24,7 @@ function updBoss(dt){
  if(B.ph==='back'){B.y+=(home-B.y)*Math.min(1,dt*3);if(Math.abs(B.y-home)<4){B.ph='idle';B.t=0}}
 }
 function bossHit(B){
- const dmg=S.atk*(1+R.v/300);B.ph='back';B.sq=.3;
+ const dmg=S.atk*(1+R.v/300);B.ph='back';B.sq=.3;B.flash=.2;
  if(dmg>=B.guard&&R.v>=(B.minV||0)){
   B.hp-=dmg;R.combo++;R.maxCombo=Math.max(R.maxCombo,R.combo);
   burst(B.x,B.y+B.r*.5,'#fff',16,420);txt(B.x,B.y+B.r,Math.round(dmg)+' ダメージ','#ffd23f',24);

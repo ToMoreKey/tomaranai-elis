@@ -139,7 +139,11 @@ function drawBoss(){
  ctx.save();ctx.translate(B.x+(B.ph==='warn'?Math.sin(B.t*60)*3:0),B.y);
  if(B.fly){ctx.rotate(B.fly.a);ctx.scale(B.fly.s,B.fly.s)}
  const q=1+B.sq;ctx.scale(q,1/q);
- ({king:drawKing,tank:drawTank,golem:drawGolem,knight:drawKnight,maou:drawMaou})[B.kind](B.r);ctx.restore();
+ const bi=IMG[ART.boss[B.kind]];
+ if(bi){const D=B.r*2.35;ctx.drawImage(bi,-D/2,-D/2,D,D);
+  if(B.flash>0){ctx.globalAlpha=Math.min(1,B.flash*5);ctx.drawImage(whiteOf(B.kind,bi),-D/2,-D/2,D,D);ctx.globalAlpha=1}}
+ else({king:drawKing,tank:drawTank,golem:drawGolem,knight:drawKnight,maou:drawMaou})[B.kind](B.r);
+ ctx.restore();
 }
 function cutin(text,col){if(standCache&&R){R.cut={t:0,dur:1.15,text,col};SE.cut()}}
 function drawCut(){

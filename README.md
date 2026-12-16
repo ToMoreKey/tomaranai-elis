@@ -17,7 +17,7 @@
   - `js/*.js` … ロジック（`25_audio.js` 効果音、`30_art.js` 素材の読み込みと着せ替え合成、`50_run.js` 出現、`55_boss.js` ボス、`60_tutorial_step.js` チュートリアルと1フレームの進行、`70_render.js` 描画、`85_shop.js` 拠点）
 - `tools/build.py` … `src/` から `index.html` を生成（`--variant dev` でテスト版）
 - `tools/make_site.py` … 本番とテスト版をまとめた公開サイトを組み立てる（GitHub Actions 用）
-- `tools/art/` … 素材パイプライン（`cutout.py` 背景の切り抜き、`make_layers.py` 差分レイヤーの生成、`make_story.py` 紙芝居の絵の変換）
+- `tools/art/` … 素材パイプライン（`cutout.py` 背景の切り抜き、`make_layers.py` 差分レイヤーの生成、`make_story.py` 紙芝居の絵の変換、`make_bosses.py` ボスのイラストの変換）
 - `tools/antigravity_kit/` … 残りの装備イラスト16枚を Antigravity で一括生成するための指示書・ジョブ一覧・ずれ判定
 - `tools/test_smoke.py` … 基本動作テスト（本番／テスト版）
 - `tools/bot_difficulty.py` … 自動で転がるBOT（難易度の確認用）

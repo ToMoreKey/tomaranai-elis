@@ -13,7 +13,13 @@ const ART={
    spike:'assets/armor/stand_armor_03_spike.webp',plush:'assets/armor/stand_armor_04_plush.webp'},
   weapon:{branch:'assets/weapon/stand_weapon_00_branch.webp',pointy:'assets/weapon/stand_weapon_01_pointy.webp',lance:'assets/weapon/stand_weapon_02_lance.webp',
    stick:'assets/weapon/stand_weapon_03_stick.webp',sword:'assets/weapon/stand_weapon_04_sword.webp'}}};
+// ボスのイラスト（tools/art/make_bosses.py で作る。読めないときは簡易グラフィック）
+ART.boss={king:'assets/boss/boss_king.webp',tank:'assets/boss/boss_tank.webp',golem:'assets/boss/boss_golem.webp',
+ knight:'assets/boss/boss_knight.webp',maou:'assets/boss/boss_maou.webp'};
 const IMG={};
+// 当たったときに白く光らせるための、白いシルエット（ボスごとに1回だけ作る）
+const WHITE={};
+function whiteOf(key,img){if(!WHITE[key]){const[c,g]=cv2d(img.width,img.height);g.drawImage(img,0,0);g.globalCompositeOperation='source-in';g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);WHITE[key]=c}return WHITE[key]}
 function loadArt(){const list=[];(function walk(o){for(const k in o){const v=o[k];if(typeof v==='string')list.push(v);else if(typeof v==='object')walk(v)}})(ART);
  return Promise.all(list.map(src=>new Promise(res=>{const i=new Image();i.onload=()=>{IMG[src]=i;res()};i.onerror=()=>res();i.src=src})))}
 function cv2d(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return[c,c.getContext('2d')]}
