@@ -33,7 +33,15 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 .hd small{display:block;font-size:13px;opacity:.75;margin-top:4px}
 .pill{position:absolute;top:12px;right:12px;background:var(--sun);border-radius:99px;padding:4px 12px;font-weight:800;font-size:15px;border:3px solid var(--ink)}
 .hero{position:relative;display:flex;justify-content:center;margin-top:4px}
-#standCv{height:min(380px,52vh);width:auto;display:block;margin-bottom:-28px;filter:drop-shadow(0 6px 0 #3b2b4022)}
+#standCv{height:min(380px,52vh);width:auto;display:block;margin-bottom:-28px;filter:drop-shadow(0 6px 0 #3b2b4022);cursor:pointer;transform-origin:50% 100%;animation:idle 3.4s ease-in-out infinite;-webkit-tap-highlight-color:transparent}
+@keyframes idle{0%,100%{transform:translateY(0) scale(1,1)}50%{transform:translateY(-5px) scale(.994,1.012)}}
+#standCv.hop{animation:hop .6s ease-out 1}
+@keyframes hop{0%{transform:scale(1.04,.95)}35%{transform:translateY(-30px) scale(.97,1.04)}70%{transform:translateY(0) scale(1.04,.96)}100%{transform:none}}
+#standCv.spin{animation:twirl .75s ease-in-out 1}
+@keyframes twirl{0%{transform:none}25%{transform:translateY(-16px) scaleX(.2)}50%{transform:translateY(-22px) scaleX(-1)}75%{transform:translateY(-16px) scaleX(-.2)}100%{transform:none}}
+.say{position:absolute;top:0;left:60%;max-width:38%;background:#fff;border:3px solid var(--ink);border-radius:16px;padding:6px 10px;font-weight:800;font-size:14px;line-height:1.35;opacity:0;transform:translateY(6px) scale(.9);transition:opacity .2s,transform .2s;pointer-events:none;z-index:2}
+.say::after{content:'';position:absolute;left:14px;bottom:-11px;border:8px solid transparent;border-top-color:var(--ink)}
+.say.on{opacity:1;transform:none}
 .mini{position:absolute;right:4px;bottom:-20px;text-align:center;font-size:12px;font-weight:800;background:#fffdf7cc;border:3px solid var(--ink);border-radius:18px;padding:4px 6px 2px}
 #pv{width:96px;height:96px;display:block}
 .best{font-size:13px;margin:0}
@@ -62,7 +70,8 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
     <h1>止まらないエリス！</h1>
     <small>MVPプロトタイプ・拠点（強化と着せ替え）</small>
     <div class="hero">
-      <canvas id="standCv" width="586" height="1000" aria-label="エリスの立ち絵"></canvas>
+      <canvas id="standCv" width="586" height="1000" role="button" aria-label="エリス（タッチするとしゃべります）"></canvas>
+      <div class="say" id="elisSay" aria-live="polite"></div>
       <div class="mini"><canvas id="pv" width="340" height="340"></canvas>ラン中</div>
     </div>
   </div>
