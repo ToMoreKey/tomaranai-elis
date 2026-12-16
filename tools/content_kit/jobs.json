@@ -1,44 +1,5 @@
 [
   {
-    "name": "roll_weapon_02_lance",
-    "kind": "roll",
-    "base_image": "refs/roll_base.png",
-    "reference_images": [
-      "refs/design_ref.png",
-      "refs/roll_base.png"
-    ],
-    "aspect": "1:1",
-    "output": "output/roll_weapon_02_lance.png",
-    "prompt": "参考画像 refs/design_ref.png の少女「エリス」と同じキャラクターデザイン：明るい金髪のふんわりしたツインテール、青い宝石つきの赤いリボン、前髪に色つきのヘアピン（×の形）、アホ毛、琥珀色の目。\n2〜3頭身にデフォルメ。太めの輪郭線、色数少なめのアニメ塗り。真っ白の単色背景、影・効果線なし。正方形（1:1）の画像。\n元画像 refs/roll_base.png（丸まって転がっている紺色のインナー姿）と全く同じポーズ・大きさ・位置・表情・髪のまま、抱えた腕に銀色の螺旋模様の円錐形ドリル槍を斜めに1本抱えさせる。持ち手は赤。武器が画面からはみ出さないように。服はインナーのまま変えない。",
-    "status": "todo"
-  },
-  {
-    "name": "roll_weapon_03_stick",
-    "kind": "roll",
-    "base_image": "refs/roll_base.png",
-    "reference_images": [
-      "refs/design_ref.png",
-      "refs/roll_base.png"
-    ],
-    "aspect": "1:1",
-    "output": "output/roll_weapon_03_stick.png",
-    "prompt": "参考画像 refs/design_ref.png の少女「エリス」と同じキャラクターデザイン：明るい金髪のふんわりしたツインテール、青い宝石つきの赤いリボン、前髪に色つきのヘアピン（×の形）、アホ毛、琥珀色の目。\n2〜3頭身にデフォルメ。太めの輪郭線、色数少なめのアニメ塗り。真っ白の単色背景、影・効果線なし。正方形（1:1）の画像。\n元画像 refs/roll_base.png（丸まって転がっている紺色のインナー姿）と全く同じポーズ・大きさ・位置・表情・髪のまま、抱えた腕に、ピンクの柄の先に金色の星がついた魔法少女のステッキを斜めに1本抱えさせる。小さなハートの飾り。武器が画面からはみ出さないように。服はインナーのまま変えない。",
-    "status": "todo"
-  },
-  {
-    "name": "roll_weapon_04_sword",
-    "kind": "roll",
-    "base_image": "refs/roll_base.png",
-    "reference_images": [
-      "refs/design_ref.png",
-      "refs/roll_base.png"
-    ],
-    "aspect": "1:1",
-    "output": "output/roll_weapon_04_sword.png",
-    "prompt": "参考画像 refs/design_ref.png の少女「エリス」と同じキャラクターデザイン：明るい金髪のふんわりしたツインテール、青い宝石つきの赤いリボン、前髪に色つきのヘアピン（×の形）、アホ毛、琥珀色の目。\n2〜3頭身にデフォルメ。太めの輪郭線、色数少なめのアニメ塗り。真っ白の単色背景、影・効果線なし。正方形（1:1）の画像。\n元画像 refs/roll_base.png（丸まって転がっている紺色のインナー姿）と全く同じポーズ・大きさ・位置・表情・髪のまま、頭のてっぺんに、金色の柄と青い宝石の伝説の聖剣が1本、ギャグ漫画のように刺さっている（血や傷は描かない、コミカルに）。服はインナーのまま変えない。",
-    "status": "todo"
-  },
-  {
     "name": "stand_weapon_05_hammer",
     "kind": "stand",
     "base_image": "refs/stand_base.png",

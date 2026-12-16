@@ -118,6 +118,21 @@ def eyes_only(path):
     Image.fromarray(im, 'RGBA').save(path, quality=88, method=4)
 
 
+def drop_thin(path):
+    """完成した差分から、細い線だけのかけら（生成AIの描き直しで出る素体の輪郭のずれ）を消す。
+    3×3で1回削ってほぼ消える小さなかけら＝線とみなす。武器の本体や太い部品は残る"""
+    im = np.array(Image.open(path).convert('RGBA'))
+    m = (im[:, :, 3] > 8).astype(np.uint8)
+    er = cv2.erode(m, np.ones((3, 3), np.uint8))
+    n, lab, st, _ = cv2.connectedComponentsWithStats(m, 8)
+    for i in range(1, n):
+        area = st[i, 4]
+        core = int(er[lab == i].sum())
+        if area < 400 and core < area * 0.2:
+            im[lab == i, 3] = 0
+    Image.fromarray(im, 'RGBA').save(path, quality=88, method=4)
+
+
 def main():
     made = []
     for kind, saver in (('stand', save_stand), ('roll', save_roll)):
@@ -143,6 +158,7 @@ def main():
                 saver(up(diff_layer(ref, full, int(3000 * k * k), open_k=7 if small else 3, hole_max=1500 if small else None)), os.path.join(OUT, 'armor', nm + '.webp'))
             elif re.match(kind + r'_weapon_', nm):
                 saver(up(diff_layer(ref, full, int(1500 * k * k), drop_navy=(kind == 'roll'), open_k=7 if small else 3, hole_max=1500 if small else None)), os.path.join(OUT, 'weapon', nm + '.webp'))
+                drop_thin(os.path.join(OUT, 'weapon', nm + '.webp'))
             elif re.match(kind + r'_acc_', nm):
                 saver(up(diff_layer(ref, full, int(400 * k * k), open_k=5 if small else 3, hole_max=1500 if small else None)), os.path.join(OUT, 'acc', nm + '.webp'))
             elif kind == 'roll' and re.match(r'roll_face_', nm):
