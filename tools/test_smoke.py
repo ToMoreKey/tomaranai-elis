@@ -82,7 +82,18 @@ def run_page(pg, url, key, dev=False):
     pg.evaluate("document.querySelector('#panelClose').click()"); pg.evaluate("document.querySelector('#openAch').click()"); pg.wait_for_timeout(300)
     check('実績が開く', pg.evaluate("document.querySelectorAll('[data-ach]').length==18"))
     pg.evaluate("document.querySelector('#panelClose').click()")
-    check('ページエラーなし', not errs, ' / '.join(errs[:3]))
+    # 全ステージとエンドレスを少しずつ走らせて、途中でエラー（フリーズ）が出ないか確かめる
+    sweep = {'coins': 0, 'cleared': 5, 'stage': 1, 'tut': 1, 'seenOP': 1, 'L': {'atk': 40, 'spd': 6, 'cute': 4},
+             'talk': {k + w: 1 for k in ['king', 'tank', 'golem', 'knight', 'maou'] for w in ['_pre', '_post']}, 'seenED': 1}
+    for mode, st in [('stage', 1), ('stage', 2), ('stage', 3), ('stage', 4), ('stage', 5), ('endless', 1)]:
+        sweep.update(mode=mode, stage=st)
+        pg.evaluate(f"s=>localStorage.setItem('{key}',JSON.stringify(s))", sweep); pg.reload(); pg.wait_for_timeout(800)
+        pg.evaluate("document.querySelector('#start').click()")
+        for i in range(40):
+            pg.wait_for_timeout(250)
+            if i % 4 == 0:
+                pg.mouse.move(195, 600); pg.mouse.down(); pg.mouse.move(120 + (i * 37) % 160, 600, steps=4); pg.mouse.up()
+    check('全ステージ・エンドレスを走ってもエラーなし', not errs, ' / '.join(errs[:3]))
 
 
 def main():

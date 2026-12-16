@@ -22,9 +22,9 @@ function spawnRow(){
  const lx=i=>road.l+(i+.5)*lw;
  if(ST.id===3){const r3=Math.random();
   if(r3<.18){R.objs.push({k:'rail',x:lx(lanes[0]),y:-H*.7,len:H*.65,r:lw*.36});R.next+=gap(.75);return}
-  if(r3<.38){const gap=lanes[0],g2=Math.random()<.5?lanes[1]:-1;
-   for(let i=0;i<n;i++)if(i!==gap&&i!==g2)R.objs.push(mkObj('rock',lx(i),-40));
-   if(Math.random()<.5)R.objs.push({k:'rail',x:lx(gap),y:-H*.75,len:H*.6,r:lw*.36});
+  if(r3<.38){const hole=lanes[0],g2=Math.random()<.5?lanes[1]:-1;
+   for(let i=0;i<n;i++)if(i!==hole&&i!==g2)R.objs.push(mkObj('rock',lx(i),-40));
+   if(Math.random()<.5)R.objs.push({k:'rail',x:lx(hole),y:-H*.75,len:H*.6,r:lw*.36});
    R.next+=gap(1.05);return}}
  if(ST.id===2){const r2=Math.random();
   if(r2<.14){R.objs.push({k:'wind',x:lx(lanes[0]),y:-50,r:lw*.5});R.next+=gap(.35);return}

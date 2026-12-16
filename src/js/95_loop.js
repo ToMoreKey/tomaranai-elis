@@ -1,6 +1,7 @@
 // ===== ループ =====
 let last=performance.now();
 function loop(now){
+ requestAnimationFrame(loop); // 先に次のフレームを予約（途中でエラーが出ても画面が止まらないように）
  const dt=Math.min(.05,(now-last)/1000);last=now;
  if(state==='run'){
   {const ox=R.tx;if(keys.ArrowLeft)R.tx=clampX(R.tx-W*1.1*dt);if(keys.ArrowRight)R.tx=clampX(R.tx+W*1.1*dt);if(R.tut)R.tut.moved+=Math.abs(R.tx-ox)}
@@ -8,7 +9,6 @@ function loop(now){
   step(R.cut?dt*.3:dt)}
  render();
  if(state==='shop'){drawPreview(now);drawStand(now,dt)}
- requestAnimationFrame(loop);
 }
 compose();renderShop();
 {const b=$('#start');b.disabled=true;b.textContent='読み込み中…';
