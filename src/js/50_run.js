@@ -15,7 +15,7 @@ function newRun(){
 }
 // 障害物の予告：列を画面の上に WARN 秒ぶん離して置き、画面に入るまで、来る場所に「！」を点滅させて
 // ピコン×3で知らせる。速いほど離れた所に置くので、予告の時間はスピードによらず一定
-const WARN=.8,HAZ=new Set(['rock','crate','stall','fire']);
+const WARN=.8,HAZ=new Set(['rock','crate','stall','fire','cow']);
 function spawnRowWarn(){
  const n=R.objs.length;spawnRow();if(R.boss)return;
  const lift=R.v*U*WARN;let haz=false;
@@ -23,9 +23,11 @@ function spawnRowWarn(){
  if(R.hp<R.hpMax&&R.dist>=R.healAt){const nl=5,lw=(road.r-road.l)/nl,used=R.objs.slice(n).map(o=>Math.floor((o.x-road.l)/lw));
   const free=[...Array(nl).keys()].filter(i=>!used.includes(i));
   if(free.length){const i=free[Math.floor(Math.random()*free.length)];R.objs.push({k:'heart',x:road.l+(i+.5)*lw,y:-40,r:ES*.2});R.healAt=R.dist+rnd(6000,9000)}}
- for(let i=n;i<R.objs.length;i++){const o=R.objs[i];if(o.k==='cow')continue;o.y-=lift;if(HAZ.has(o.k)){o.warn=lift;haz=true}}
+ for(let i=n;i<R.objs.length;i++){const o=R.objs[i];o.y-=lift;if(HAZ.has(o.k)){o.warn=lift;haz=true}}
  if(haz&&R.t-(R.beepT||-9)>.5){R.beepT=R.t;SE.warn()}
 }
+// ウシは横長なので、当たり判定も見た目（胴体＋頭）に合わせた横長の楕円にする
+const cowBox=o=>({x:o.x+o.dir*o.r*.22,y:o.y,rx:o.r*1.4,ry:o.r*.7});
 function spawnRow(){
  if(R.boss){spawnBossRow();return}
  // m：敵の硬さ用（ステージ補正込み）／ml：密度用（そのステージ内の進み具合だけ）

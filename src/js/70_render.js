@@ -173,7 +173,7 @@ function drawElis(){
  ctx.save();ctx.translate(R.ex,EY);ctx.rotate(R.rot);
  if(R.inv>0&&Math.floor(R.inv*14)%2)ctx.globalAlpha=.4; // 事前合成済みなのでレイヤー透けなし
  ctx.drawImage(img,ox,oy,PS,PS);ctx.restore();
- if(DEBUG_HIT){ctx.strokeStyle='#ff2850';ctx.lineWidth=2;ctx.beginPath();ctx.arc(R.ex,EY,ER,0,7);ctx.stroke()}
+ if(DEBUG_HIT){ctx.strokeStyle='#ff2850';ctx.lineWidth=2;ctx.beginPath();ctx.arc(R.ex,EY,ER,0,7);ctx.stroke();for(const o of R.objs)if(o.k==='cow'){const c=cowBox(o);ctx.beginPath();ctx.ellipse(c.x,c.y,c.rx,c.ry,0,0,7);ctx.stroke()}}
 }
 function drawHUD(){
  const m=Math.floor(R.dist/40);
@@ -210,9 +210,12 @@ function drawWarn(){
   ctx.beginPath();ctx.moveTo(0,-s);ctx.lineTo(s*1.05,s*.75);ctx.lineTo(-s*1.05,s*.75);ctx.closePath();ctx.fillStyle='#ff4d6d';ctx.fill();ctx.lineWidth=3;ctx.lineJoin='round';ctx.strokeStyle=INK;ctx.stroke();
   ctx.fillStyle=INK;ctx.font=`800 ${Math.round(s*1.1)}px "M PLUS Rounded 1c",sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('!',0,s*.2);ctx.restore()}
  for(const o of R.objs){if(!o.warn||o.y>-o.r||o.hit)continue;
-  const lane=Math.round(o.x/8);if(seen.has(lane))continue;seen.add(lane);
+  // ウシの群れは横から来るので、来る側の道の端に出す（矢印つき）
+  const cx=o.k==='cow'?Math.max(road.l+ES*.35,Math.min(road.r-ES*.35,o.x)):o.x;
+  const lane=Math.round(cx/8);if(seen.has(lane))continue;seen.add(lane);
   const p=Math.max(0,Math.min(1,1+o.y/o.warn)),s=ES*(.22+.12*p),blink=Math.sin(R.t*22)>-.2;
-  ctx.save();ctx.translate(o.x,y0);ctx.globalAlpha=blink?1:.35;
+  ctx.save();ctx.translate(cx,y0);ctx.globalAlpha=blink?1:.35;
+  if(o.k==='cow'){ctx.fillStyle=INK;ctx.font=`800 ${Math.round(s*1.1)}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(o.dir>0?'▶':'◀',o.dir>0?s*1.9:-s*1.9,s*.2)}
   ctx.beginPath();ctx.moveTo(0,-s);ctx.lineTo(s*1.05,s*.75);ctx.lineTo(-s*1.05,s*.75);ctx.closePath();
   ctx.fillStyle=p>.6?'#ff4d6d':'#ffd23f';ctx.fill();ctx.lineWidth=3;ctx.lineJoin='round';ctx.strokeStyle=INK;ctx.stroke();
   ctx.fillStyle=INK;ctx.font=`800 ${Math.round(s*1.1)}px "M PLUS Rounded 1c",sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('!',0,s*.2);

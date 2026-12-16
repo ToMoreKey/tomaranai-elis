@@ -647,7 +647,7 @@ function newRun(){
 }
 // 障害物の予告：列を画面の上に WARN 秒ぶん離して置き、画面に入るまで、来る場所に「！」を点滅させて
 // ピコン×3で知らせる。速いほど離れた所に置くので、予告の時間はスピードによらず一定
-const WARN=.8,HAZ=new Set(['rock','crate','stall','fire']);
+const WARN=.8,HAZ=new Set(['rock','crate','stall','fire','cow']);
 function spawnRowWarn(){
  const n=R.objs.length;spawnRow();if(R.boss)return;
  const lift=R.v*U*WARN;let haz=false;
@@ -655,9 +655,11 @@ function spawnRowWarn(){
  if(R.hp<R.hpMax&&R.dist>=R.healAt){const nl=5,lw=(road.r-road.l)/nl,used=R.objs.slice(n).map(o=>Math.floor((o.x-road.l)/lw));
   const free=[...Array(nl).keys()].filter(i=>!used.includes(i));
   if(free.length){const i=free[Math.floor(Math.random()*free.length)];R.objs.push({k:'heart',x:road.l+(i+.5)*lw,y:-40,r:ES*.2});R.healAt=R.dist+rnd(6000,9000)}}
- for(let i=n;i<R.objs.length;i++){const o=R.objs[i];if(o.k==='cow')continue;o.y-=lift;if(HAZ.has(o.k)){o.warn=lift;haz=true}}
+ for(let i=n;i<R.objs.length;i++){const o=R.objs[i];o.y-=lift;if(HAZ.has(o.k)){o.warn=lift;haz=true}}
  if(haz&&R.t-(R.beepT||-9)>.5){R.beepT=R.t;SE.warn()}
 }
+// ウシは横長なので、当たり判定も見た目（胴体＋頭）に合わせた横長の楕円にする
+const cowBox=o=>({x:o.x+o.dir*o.r*.22,y:o.y,rx:o.r*1.4,ry:o.r*.7});
 function spawnRow(){
  if(R.boss){spawnBossRow();return}
  // m：敵の硬さ用（ステージ補正込み）／ml：密度用（そのステージ内の進み具合だけ）
@@ -850,7 +852,8 @@ function step(dt){
     if(Math.random()<dt*30)R.parts.push({x:R.ex+rnd(-ER,ER),y:EY+ER*.5,vx:rnd(-80,80),vy:rnd(40,160),t:0,life:.35,c:'#ffd23f',r:3})}continue}
   if(o.hit||R.end>0)continue;
   const dx=o.x-R.ex,dy=o.y-EY,rr=o.r+ER;
-  if(dx*dx+dy*dy>rr*rr)continue;
+  if(o.k==='cow'){const c=cowBox(o),ex=(c.x-R.ex)/(c.rx+ER),ey=(c.y-EY)/(c.ry+ER);if(ex*ex+ey*ey>1)continue}
+  else if(dx*dx+dy*dy>rr*rr)continue;
   if(o.k==='wind'){if(!o.used){o.used=1;R.winds++;R.v=Math.min(D.top*1.4,R.v+140);R.windT=1.3*S.wind;txt(R.ex,EY-ES*.7,'追い風！','#8fd3ff',26);SE.wind()}continue}
   if(o.k==='coin'){o.dead=1;const g=(o.big||1)*D.mult*ST.coin;R.coins+=g;burst(o.x,o.y,'#ffd23f',5,140);txt(o.x,o.y,'+'+g.toFixed(g%1?1:0),'#ffd23f',18);SE.coin()}
   else if(o.k==='heart'){o.dead=1;R.hp=Math.min(R.hpMax,R.hp+1);burst(o.x,o.y,'#ff5c8a',8,160);txt(o.x,o.y,'回復！','#ff5c8a',20);SE.heal()}
@@ -1055,7 +1058,7 @@ function drawElis(){
  ctx.save();ctx.translate(R.ex,EY);ctx.rotate(R.rot);
  if(R.inv>0&&Math.floor(R.inv*14)%2)ctx.globalAlpha=.4; // 事前合成済みなのでレイヤー透けなし
  ctx.drawImage(img,ox,oy,PS,PS);ctx.restore();
- if(DEBUG_HIT){ctx.strokeStyle='#ff2850';ctx.lineWidth=2;ctx.beginPath();ctx.arc(R.ex,EY,ER,0,7);ctx.stroke()}
+ if(DEBUG_HIT){ctx.strokeStyle='#ff2850';ctx.lineWidth=2;ctx.beginPath();ctx.arc(R.ex,EY,ER,0,7);ctx.stroke();for(const o of R.objs)if(o.k==='cow'){const c=cowBox(o);ctx.beginPath();ctx.ellipse(c.x,c.y,c.rx,c.ry,0,0,7);ctx.stroke()}}
 }
 function drawHUD(){
  const m=Math.floor(R.dist/40);
@@ -1092,9 +1095,12 @@ function drawWarn(){
   ctx.beginPath();ctx.moveTo(0,-s);ctx.lineTo(s*1.05,s*.75);ctx.lineTo(-s*1.05,s*.75);ctx.closePath();ctx.fillStyle='#ff4d6d';ctx.fill();ctx.lineWidth=3;ctx.lineJoin='round';ctx.strokeStyle=INK;ctx.stroke();
   ctx.fillStyle=INK;ctx.font=`800 ${Math.round(s*1.1)}px "M PLUS Rounded 1c",sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('!',0,s*.2);ctx.restore()}
  for(const o of R.objs){if(!o.warn||o.y>-o.r||o.hit)continue;
-  const lane=Math.round(o.x/8);if(seen.has(lane))continue;seen.add(lane);
+  // ウシの群れは横から来るので、来る側の道の端に出す（矢印つき）
+  const cx=o.k==='cow'?Math.max(road.l+ES*.35,Math.min(road.r-ES*.35,o.x)):o.x;
+  const lane=Math.round(cx/8);if(seen.has(lane))continue;seen.add(lane);
   const p=Math.max(0,Math.min(1,1+o.y/o.warn)),s=ES*(.22+.12*p),blink=Math.sin(R.t*22)>-.2;
-  ctx.save();ctx.translate(o.x,y0);ctx.globalAlpha=blink?1:.35;
+  ctx.save();ctx.translate(cx,y0);ctx.globalAlpha=blink?1:.35;
+  if(o.k==='cow'){ctx.fillStyle=INK;ctx.font=`800 ${Math.round(s*1.1)}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(o.dir>0?'▶':'◀',o.dir>0?s*1.9:-s*1.9,s*.2)}
   ctx.beginPath();ctx.moveTo(0,-s);ctx.lineTo(s*1.05,s*.75);ctx.lineTo(-s*1.05,s*.75);ctx.closePath();
   ctx.fillStyle=p>.6?'#ff4d6d':'#ffd23f';ctx.fill();ctx.lineWidth=3;ctx.lineJoin='round';ctx.strokeStyle=INK;ctx.stroke();
   ctx.fillStyle=INK;ctx.font=`800 ${Math.round(s*1.1)}px "M PLUS Rounded 1c",sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('!',0,s*.2);

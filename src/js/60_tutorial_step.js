@@ -93,7 +93,8 @@ function step(dt){
     if(Math.random()<dt*30)R.parts.push({x:R.ex+rnd(-ER,ER),y:EY+ER*.5,vx:rnd(-80,80),vy:rnd(40,160),t:0,life:.35,c:'#ffd23f',r:3})}continue}
   if(o.hit||R.end>0)continue;
   const dx=o.x-R.ex,dy=o.y-EY,rr=o.r+ER;
-  if(dx*dx+dy*dy>rr*rr)continue;
+  if(o.k==='cow'){const c=cowBox(o),ex=(c.x-R.ex)/(c.rx+ER),ey=(c.y-EY)/(c.ry+ER);if(ex*ex+ey*ey>1)continue}
+  else if(dx*dx+dy*dy>rr*rr)continue;
   if(o.k==='wind'){if(!o.used){o.used=1;R.winds++;R.v=Math.min(D.top*1.4,R.v+140);R.windT=1.3*S.wind;txt(R.ex,EY-ES*.7,'追い風！','#8fd3ff',26);SE.wind()}continue}
   if(o.k==='coin'){o.dead=1;const g=(o.big||1)*D.mult*ST.coin;R.coins+=g;burst(o.x,o.y,'#ffd23f',5,140);txt(o.x,o.y,'+'+g.toFixed(g%1?1:0),'#ffd23f',18);SE.coin()}
   else if(o.k==='heart'){o.dead=1;R.hp=Math.min(R.hpMax,R.hp+1);burst(o.x,o.y,'#ff5c8a',8,160);txt(o.x,o.y,'回復！','#ff5c8a',20);SE.heal()}
