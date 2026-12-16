@@ -1,7 +1,7 @@
 // ===== 終了・リザルト =====
 function finish(){
  state='result';rollStop();if(R.clear)setTimeout(()=>SE.clear(),150);
- {const c=$('#rArt'),g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);if(standCache)g.drawImage(standCache,0,0,566,430,0,0,566,430)}
+ {const c=$('#rArt'),g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);if(standCache)g.drawImage(standCache,0,0,586,430,0,0,586,430)}
  const m=Math.floor(R.dist/40),g=Math.floor(R.coins);
  sv.coins+=g;const nb=m>sv.best;sv.best=Math.max(sv.best,m);save();
  const next=STAGES[ST.id];

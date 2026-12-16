@@ -26,7 +26,7 @@ TMP = os.path.join(ROOT, '.tmp_art')
 CUTOUT = os.path.join(os.path.dirname(__file__), 'cutout.py')
 
 # 立ち絵: 元画像(1752x2336)の (x0,y0,x1,y1) を切り出し、高さ1000pxに縮小
-CROP_STAND = (179, 115, 1410, 2289); STAND_H = 1000
+CROP_STAND = (86, 29, 1410, 2289); STAND_H = 1000   # 2026-12-16 ドリルランスの先端・聖剣の柄が入るよう広げた
 # 転がり: 元画像(2048x2048)の (x0,y0) から一辺 side の正方形を切り出し、320pxに縮小
 CROP_ROLL = (127, 121, 1794); ROLL_SIZE = 320
 
