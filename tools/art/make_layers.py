@@ -103,6 +103,21 @@ def save_roll(arr, path):
     Image.fromarray(out, 'RGBA').resize((ROLL_SIZE, ROLL_SIZE), Image.LANCZOS).save(path, quality=88, method=4)
 
 
+# まばたきの差分は、目のまわりだけ残す（生成AIの描き直しで髪・リボン・フードの縁にも差分が出て、
+# 防具や小物の上に古い髪がチラついて見えるため）。座標は完成後の立ち絵（586×1000）での目の位置
+EYES = [(318, 191, 31, 29), (384, 191, 33, 29)]   # (中心x, 中心y, 横半径, 縦半径)
+
+
+def eyes_only(path):
+    im = np.array(Image.open(path).convert('RGBA'))
+    m = np.zeros(im.shape[:2], np.uint8)
+    for x, y, rx, ry in EYES:
+        cv2.ellipse(m, (x, y), (rx, ry), 0, 0, 360, 255, -1)
+    m = cv2.GaussianBlur(m, (0, 0), 3)
+    im[:, :, 3] = (im[:, :, 3].astype(np.uint16) * m // 255).astype(np.uint8)
+    Image.fromarray(im, 'RGBA').save(path, quality=88, method=4)
+
+
 def main():
     made = []
     for kind, saver in (('stand', save_stand), ('roll', save_roll)):
@@ -137,6 +152,7 @@ def main():
                 lay = up(diff_layer(ref, full, int(200 * k * k), open_k=5 if small else 3))
                 lay[int(lay.shape[0] * 0.3):, :, 3] = 0          # 顔より下の差分（ノイズ）は捨てる
                 saver(lay, os.path.join(OUT, 'elis', nm + '.webp'))
+                eyes_only(os.path.join(OUT, 'elis', nm + '.webp'))
             elif nm == 'stand_base_notails':
                 # ツインテール：揺らすために、毛束だけを左右別のレイヤーにする
                 saver(up(full), os.path.join(OUT, 'elis', 'stand_base_notails.webp'))
