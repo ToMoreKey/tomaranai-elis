@@ -6,12 +6,25 @@ function newRun(){
  ST=mode==='endless'?STAGES[0]:dd?STAGES[dd.stage-1]:(STAGES[sv.stage-1]||STAGES[0]);S=stats();D=derive(S);compose();
  const cx=W/2;
  const tut=mode==='stage'&&!sv.tut&&ST.id===1;
- R={mode,daily:dd,mod:dd?dd.mod.id:'',d0:0,seg:0,hits:0,winds:0,bossT:0,coinP:.28,foeHp:1,tut:tut?{step:0,t:0,moved:0,spawned:0}:null,v:0,dist:0,hp:S.hp,hpMax:S.hp,coins:0,kills:0,combo:0,inv:0,ex:cx,tx:cx,rot:0,objs:[],parts:[],texts:[],next:340,cheer:rnd(2,4),t:0,intro:1.1,trail:[],flash:0,end:0,scroll:0,maxCombo:0,boss:null,windT:0,clear:0};
+ R={healAt:4000,mode,daily:dd,mod:dd?dd.mod.id:'',d0:0,seg:0,hits:0,winds:0,bossT:0,coinP:.28,foeHp:1,tut:tut?{step:0,t:0,moved:0,spawned:0}:null,v:0,dist:0,hp:S.hp,hpMax:S.hp,coins:0,kills:0,combo:0,inv:0,ex:cx,tx:cx,rot:0,objs:[],parts:[],texts:[],next:340,cheer:rnd(2,4),t:0,intro:1.1,trail:[],flash:0,end:0,scroll:0,maxCombo:0,boss:null,windT:0,clear:0};
  // デイリーの「しばり」とエンドレスの補正
  if(dd){D.mult*=dd.mod.coin;if(R.mod==='glass')R.hp=R.hpMax=1;if(R.mod==='turbo'){D.top*=1.3;D.acc*=1.6}if(R.mod==='rain')R.coinP=.55;if(R.mod==='tough')R.foeHp=1.5}
  if(mode==='endless')D.mult*=ENDLESS.coin;
  state='run';$('#shop').classList.remove('on');$('#result').classList.remove('on');
  audioInit();rollStart();SE.trip();
+}
+// 障害物の予告：列を画面の上に WARN 秒ぶん離して置き、画面に入るまで、来る場所に「！」を点滅させて
+// ピコン×3で知らせる。速いほど離れた所に置くので、予告の時間はスピードによらず一定
+const WARN=.8,HAZ=new Set(['rock','crate','stall','fire']);
+function spawnRowWarn(){
+ const n=R.objs.length;spawnRow();if(R.boss)return;
+ const lift=R.v*U*WARN;let haz=false;
+ // 道中の回復：ハートが減っていれば、150〜225mごとに空いているレーンにハートを置く
+ if(R.hp<R.hpMax&&R.dist>=R.healAt){const nl=5,lw=(road.r-road.l)/nl,used=R.objs.slice(n).map(o=>Math.floor((o.x-road.l)/lw));
+  const free=[...Array(nl).keys()].filter(i=>!used.includes(i));
+  if(free.length){const i=free[Math.floor(Math.random()*free.length)];R.objs.push({k:'heart',x:road.l+(i+.5)*lw,y:-40,r:ES*.2});R.healAt=R.dist+rnd(6000,9000)}}
+ for(let i=n;i<R.objs.length;i++){const o=R.objs[i];if(o.k==='cow')continue;o.y-=lift;if(HAZ.has(o.k)){o.warn=lift;haz=true}}
+ if(haz&&R.t-(R.beepT||-9)>.5){R.beepT=R.t;SE.warn()}
 }
 function spawnRow(){
  if(R.boss){spawnBossRow();return}

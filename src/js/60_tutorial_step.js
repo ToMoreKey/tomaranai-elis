@@ -62,7 +62,7 @@ function step(dt){
  R.inv=Math.max(0,R.inv-dt);R.windT=Math.max(0,R.windT-dt);R.flash=Math.max(0,R.flash-dt);
  R.trail.unshift({x:R.ex,rot:R.rot});R.trail.length=Math.min(R.trail.length,6);
  if(R.tut){stepTut(dt)}
- else if(R.end<=0&&R.intro<=0)while(R.dist>=R.next)spawnRow();
+ else if(R.end<=0&&R.intro<=0)while(R.dist>=R.next)spawnRowWarn();
  if(R.mode==='endless'){ // エンドレス：400mごとに次の景色へ（最後は魔王城のまま、どんどん難しく）
   if(R.end<=0&&R.seg<STAGES.length-1&&R.dist/40>=(R.seg+1)*ENDLESS.seg){R.seg++;ST=STAGES[R.seg];R.d0=R.dist;
    txt(W/2,H*.36,'エリア '+(R.seg+1)+'　'+ST.name,'#ffd23f',24);SE.step()}}

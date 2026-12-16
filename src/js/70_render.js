@@ -200,6 +200,18 @@ function drawHUD(){
  if(R.intro>0){ctx.font='800 34px "M PLUS Rounded 1c",sans-serif';ctx.textBaseline='middle';out('つまずいた！',W/2,H*.4,'center','#fff');ctx.font='800 18px "M PLUS Rounded 1c",sans-serif';out(R.mode==='endless'?'エンドレス　どこまで転がれるかな':R.daily?'デイリー：ステージ'+ST.id+'＋'+R.daily.mod.name:'ステージ'+ST.id+'　'+ST.name,W/2,H*.4-44,'center','#ffd23f');
   if(!R.tut){ctx.font='800 16px "M PLUS Rounded 1c",sans-serif';out('どこを触っても左右ドラッグで移動',W/2,H*.4+36,'center','#fff')}}
 }
+// 障害物の予告マーク（まだ画面の上にいる障害物の位置に「！」）
+function drawWarn(){
+ const y0=H*.16,seen=new Set();
+ for(const o of R.objs){if(!o.warn||o.y>-o.r||o.hit)continue;
+  const lane=Math.round(o.x/8);if(seen.has(lane))continue;seen.add(lane);
+  const p=Math.max(0,Math.min(1,1+o.y/o.warn)),s=ES*(.22+.12*p),blink=Math.sin(R.t*22)>-.2;
+  ctx.save();ctx.translate(o.x,y0);ctx.globalAlpha=blink?1:.35;
+  ctx.beginPath();ctx.moveTo(0,-s);ctx.lineTo(s*1.05,s*.75);ctx.lineTo(-s*1.05,s*.75);ctx.closePath();
+  ctx.fillStyle=p>.6?'#ff4d6d':'#ffd23f';ctx.fill();ctx.lineWidth=3;ctx.lineJoin='round';ctx.strokeStyle=INK;ctx.stroke();
+  ctx.fillStyle=INK;ctx.font=`800 ${Math.round(s*1.1)}px "M PLUS Rounded 1c",sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('!',0,s*.2);
+  ctx.restore()}
+}
 function render(){
  drawBG();
  if(!R)return;
@@ -214,9 +226,10 @@ function render(){
   else{ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill()}ctx.globalAlpha=1}
  for(const t of R.texts){ctx.globalAlpha=1-t.t;ctx.font=`800 ${t.size}px "M PLUS Rounded 1c",sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=5;ctx.strokeStyle=INK;ctx.strokeText(t.s,t.x,t.y);ctx.fillStyle=t.c;ctx.fillText(t.s,t.x,t.y);ctx.globalAlpha=1}
  if(ST.id===3){const cy=EY-H*.12,g=ctx.createRadialGradient(R.ex,cy,H*.1,R.ex,cy,H*.48);g.addColorStop(0,'rgba(12,10,18,0)');g.addColorStop(1,'rgba(12,10,18,.94)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
-  for(const o of R.objs)if(o.k==='coin'||o.k==='rail'){ctx.fillStyle='#ffd23f55';ctx.beginPath();ctx.arc(o.x,o.y,4,0,7);ctx.fill()}
+  for(const o of R.objs)if(o.k==='coin'||o.k==='rail'||o.k==='heart'){ctx.fillStyle='#ffd23f55';ctx.beginPath();ctx.arc(o.x,o.y,4,0,7);ctx.fill()}
   drawBoss()}
  if(R.flash>0){ctx.fillStyle=`rgba(255,80,80,${R.flash})`;ctx.fillRect(0,0,W,H)}
+ drawWarn();
  drawHUD();
  drawTut();
  drawCut();
