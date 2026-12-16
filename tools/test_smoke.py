@@ -4,6 +4,7 @@
   python3 tools/test_smoke.py
 確認すること:
   - ページエラーが出ない／イラスト素材がすべて読み込める
+  - 新規セーブで、出発時にオープニング紙芝居が出て、スキップできる
   - 新規セーブでチュートリアルが最後まで進み、完了フラグが保存される
   - ランが始まり、止まるとリザルトが出る
   - テスト版はセーブのキーが本番と別で、「TEST版」が出る。本番にはテスト版の印がない
@@ -39,7 +40,14 @@ def run_page(pg, url, key):
     pg.goto(url); pg.evaluate('localStorage.clear()'); pg.reload(); pg.wait_for_timeout(1500)
     check('素材の読み込み', not bad, ', '.join(bad))
     check('出発ボタンが有効', pg.is_enabled('#start'))
-    pg.click('#start'); pg.wait_for_timeout(1500)
+    pg.click('#start'); pg.wait_for_timeout(800)
+    story = pg.evaluate("document.querySelector('#story').classList.contains('on')")
+    check('初回はオープニング紙芝居が出る', story)
+    if story:
+        pg.click('#story', position={'x': 195, 'y': 300}); pg.wait_for_timeout(300)   # タップで進められる
+        pg.click('#storySkip'); pg.wait_for_timeout(300)
+        check('スキップでランが始まる', not pg.evaluate("document.querySelector('#story').classList.contains('on')"))
+    pg.wait_for_timeout(1200)
     for _ in range(3):
         pg.mouse.move(200, 600); pg.mouse.down(); pg.mouse.move(60, 600, steps=8); pg.mouse.move(330, 600, steps=12); pg.mouse.up()
     done = 0
