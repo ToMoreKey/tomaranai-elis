@@ -181,6 +181,7 @@ function drawHUD(){
  const out=(s,x,y,al='left',c='#fff')=>{ctx.textAlign=al;ctx.lineWidth=6;ctx.strokeStyle=INK;ctx.strokeText(s,x,y);ctx.fillStyle=c;ctx.fillText(s,x,y)};
  out(m+' m',14,12);
  out(Math.floor(R.coins)+' G',W-14,12,'right','#ffd23f');
+ {ctx.save();ctx.font='800 15px "M PLUS Rounded 1c",sans-serif';out(curScore().toLocaleString()+' pt',W-14,42,'right','#fff');ctx.restore()}
  if(R.boss&&!R.boss.gone){const B=R.boss,bx=W*.24,bw=W*.52;ctx.fillStyle='#0006';ctx.beginPath();ctx.roundRect(bx,66,bw,12,6);ctx.fill();
   ctx.fillStyle='#ff5c8a';ctx.beginPath();ctx.roundRect(bx,66,Math.max(0,bw*B.hp/B.max),12,6);ctx.fill();
   ctx.font='800 14px "M PLUS Rounded 1c",sans-serif';ctx.textBaseline='bottom';out(B.name,W/2,64,'center');
@@ -222,6 +223,7 @@ function drawWarn(){
   ctx.restore()}
 }
 function render(){
+ if(state==='mini'&&MG){drawMini();return}
  drawBG();
  if(!R)return;
  for(const p of R.parts)if(p.world){ctx.globalAlpha=1-p.t/p.life;heart(ctx,p.x,p.y,p.r/7,p.c);ctx.globalAlpha=1}

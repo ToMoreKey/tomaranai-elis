@@ -94,3 +94,13 @@ const ENDING=[
  {img:'assets/story/ed_04.webp',who:'エリス',text:'……と、止まった。やっと、止まったーー！',scene:{stage:1,elis:1}},
  {img:'assets/story/ed_05.webp',who:'町のみんな',text:'おかえり、勇者エリス！ 世界を救ってくれてありがとう！',scene:{stage:4,elis:1}},
  {img:'assets/story/ed_06.webp',who:'エリス',text:'えへへ、ただいま！ ……でも世界には、まだまだ下り坂がいっぱいあるんだって。',scene:{stage:2,elis:1}}];
+
+// ===== スコアとランク =====
+// スコア＝距離×10＋（吹き飛ばし100×コンボ）＋ギリギリ回避200＋ボスへのダメージ×5＋ボス撃破2000×ステージ。被弾なしなら最後に×1.5
+const curScore=()=>R?R.score+Math.floor(R.dist/40)*10:0;
+const finalScore=()=>Math.round(curScore()*(R.hits===0&&R.dist/40>=50?1.5:1));
+// ランク：スコア÷基準（ステージのボスまでの距離×10。エンドレスは4000）
+const RANKS=[['S',7,'#ff5c8a'],['A',4,'#ffb02e'],['B',2,'#4fa3e0'],['C',0,'#8a8a99']];
+const rankOf=(score,mode,st)=>{const base=mode==='endless'?4000:st.bossAt*10;return RANKS.find(r=>score>=base*r[1])};
+// ぴったりストップ：止まった場所の倍率（崖に近いほど高い）。ランクが高いほど×3の帯が広い
+const STOP_ZONE3={S:.15,A:.11,B:.08,C:.06};

@@ -134,6 +134,10 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 .nums div{background:#fff;border-radius:14px;padding:8px;border:2px solid #3b2b4022;font-size:13px}
 .nums b{display:block;font-size:26px;line-height:1.2}
 .btns{display:grid;gap:10px}
+#rScore{margin:-4px 0 12px;font-size:15px;font-weight:800}
+#rScore b{font-size:30px}
+#rScore .rk{display:inline-block;min-width:1.6em;padding:0 8px;border-radius:10px;color:#fff;font-size:24px;border:3px solid var(--ink);vertical-align:middle}
+#rScore em{display:block;font-style:normal;font-size:13px;color:var(--pink)}
 #rExtra{list-style:none;margin:-4px 0 14px;padding:8px 10px;background:#fff6d6;border:2px solid #ffd23f;border-radius:14px;font-size:13px;font-weight:800;text-align:left}
 #rExtra li+li{margin-top:4px}
 .sub{min-height:52px;border-radius:16px;background:var(--sun);font-weight:800;font-size:18px;border:4px solid var(--ink)}
@@ -143,6 +147,7 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
     <canvas id="rArt" width="586" height="430" aria-hidden="true"></canvas>
     <h2 id="rTitle">ストップ！</h2>
     <p id="rMsg"></p>
+    <div id="rScore"></div>
     <div class="nums">
       <div><b id="rDist">0</b>ころがった距離 (m)</div>
       <div><b id="rKill">0</b>吹き飛ばした敵</div>

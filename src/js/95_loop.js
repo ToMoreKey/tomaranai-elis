@@ -7,6 +7,7 @@ function loop(now){
   {const ox=R.tx;if(keys.ArrowLeft)R.tx=clampX(R.tx-W*1.1*dt);if(keys.ArrowRight)R.tx=clampX(R.tx+W*1.1*dt);if(R.tut)R.tut.moved+=Math.abs(R.tx-ox)}
   if(R.cut){R.cut.t+=dt;if(R.cut.t>R.cut.dur)R.cut=null}
   step(R.cut?dt*.3:dt)}
+ if(state==='mini'&&MG)stepMini(dt);
  render();
  if(state==='shop'){drawPreview(now);drawStand(now,dt)}
 }

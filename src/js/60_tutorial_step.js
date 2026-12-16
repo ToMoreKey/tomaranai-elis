@@ -38,6 +38,12 @@ function drawTut(){
  }
  ctx.restore();
 }
+// ギリギリ回避：障害物がエリスの横を、すき間わずかで高速ですり抜けたら＋200点
+function nearMiss(o){
+ if(o.passed||!HAZ.has(o.k)||o.y<EY||R.tut)return;o.passed=1;
+ const gap=o.k==='cow'?Math.abs(cowBox(o).x-R.ex)-cowBox(o).rx-ER:Math.abs(o.x-R.ex)-o.r-ER;
+ if(gap<ES*.45&&R.v>D.top*.6){R.score+=200;R.nears++;txt(R.ex,EY-ES*.75,'ギリギリ！ +200','#8fd3ff',20);tone(1760,.06,'triangle',.08,1.3)}
+}
 function hurt(msg){
  if(R.inv>0)return;
  R.hp--;R.hits++;R.inv=.9;R.combo=0;R.flash=.25;txt(R.ex,EY-ES*.6,msg,'#ffd23f',24);
@@ -93,8 +99,8 @@ function step(dt){
     if(Math.random()<dt*30)R.parts.push({x:R.ex+rnd(-ER,ER),y:EY+ER*.5,vx:rnd(-80,80),vy:rnd(40,160),t:0,life:.35,c:'#ffd23f',r:3})}continue}
   if(o.hit||R.end>0)continue;
   const dx=o.x-R.ex,dy=o.y-EY,rr=o.r+ER;
-  if(o.k==='cow'){const c=cowBox(o),ex=(c.x-R.ex)/(c.rx+ER),ey=(c.y-EY)/(c.ry+ER);if(ex*ex+ey*ey>1)continue}
-  else if(dx*dx+dy*dy>rr*rr)continue;
+  if(o.k==='cow'){const c=cowBox(o),ex=(c.x-R.ex)/(c.rx+ER),ey=(c.y-EY)/(c.ry+ER);if(ex*ex+ey*ey>1){nearMiss(o);continue}}
+  else if(dx*dx+dy*dy>rr*rr){nearMiss(o);continue}
   if(o.k==='wind'){if(!o.used){o.used=1;R.winds++;R.v=Math.min(D.top*1.4,R.v+140);R.windT=1.3*S.wind;txt(R.ex,EY-ES*.7,'追い風！','#8fd3ff',26);SE.wind()}continue}
   if(o.k==='coin'){o.dead=1;const g=(o.big||1)*D.mult*ST.coin;R.coins+=g;burst(o.x,o.y,'#ffd23f',5,140);txt(o.x,o.y,'+'+g.toFixed(g%1?1:0),'#ffd23f',18);SE.coin()}
   else if(o.k==='heart'){o.dead=1;R.hp=Math.min(R.hpMax,R.hp+1);burst(o.x,o.y,'#ff5c8a',8,160);txt(o.x,o.y,'回復！','#ff5c8a',20);SE.heal()}
@@ -106,7 +112,7 @@ function step(dt){
    const dmg=S.atk*(1+R.v/300);
    if(dmg>=o.hp){
     o.fly={vx:dx*4+rnd(-60,60),vy:-rnd(700,950)*U,s:1,a:0,va:rnd(-12,12)};o.hit=1;
-    R.kills++;R.combo++;dexKill(o.k);if(S.pico)SE.pico();R.maxCombo=Math.max(R.maxCombo,R.combo);
+    R.kills++;R.combo++;dexKill(o.k);R.score+=100*R.combo;if(S.pico)SE.pico();R.maxCombo=Math.max(R.maxCombo,R.combo);
     R.v=Math.min(top*1.2,R.v+22+R.combo*6);
     const g=o.gold*D.mult*ST.coin;R.coins+=g;
     txt(o.x,o.y-20,R.combo>1?R.combo+'コンボ！':'ドカーン！','#fff',R.combo>1?26:24);SE.smash(R.combo);

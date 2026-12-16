@@ -6,7 +6,7 @@ function newRun(){
  ST=mode==='endless'?STAGES[0]:dd?STAGES[dd.stage-1]:(STAGES[sv.stage-1]||STAGES[0]);S=stats();D=derive(S);compose();
  const cx=W/2;
  const tut=mode==='stage'&&!sv.tut&&ST.id===1;
- R={healAt:4000,mode,daily:dd,mod:dd?dd.mod.id:'',d0:0,seg:0,hits:0,winds:0,bossT:0,coinP:.28,foeHp:1,tut:tut?{step:0,t:0,moved:0,spawned:0}:null,v:0,dist:0,hp:S.hp,hpMax:S.hp,coins:0,kills:0,combo:0,inv:0,ex:cx,tx:cx,rot:0,objs:[],parts:[],texts:[],next:340,cheer:rnd(2,4),t:0,intro:1.1,trail:[],flash:0,end:0,scroll:0,maxCombo:0,boss:null,windT:0,clear:0};
+ R={score:0,nears:0,healAt:4000,mode,daily:dd,mod:dd?dd.mod.id:'',d0:0,seg:0,hits:0,winds:0,bossT:0,coinP:.28,foeHp:1,tut:tut?{step:0,t:0,moved:0,spawned:0}:null,v:0,dist:0,hp:S.hp,hpMax:S.hp,coins:0,kills:0,combo:0,inv:0,ex:cx,tx:cx,rot:0,objs:[],parts:[],texts:[],next:340,cheer:rnd(2,4),t:0,intro:1.1,trail:[],flash:0,end:0,scroll:0,maxCombo:0,boss:null,windT:0,clear:0};
  // デイリーの「しばり」とエンドレスの補正
  if(dd){D.mult*=dd.mod.coin;if(R.mod==='glass')R.hp=R.hpMax=1;if(R.mod==='turbo'){D.top*=1.3;D.acc*=1.6}if(R.mod==='rain')R.coinP=.55;if(R.mod==='tough')R.foeHp=1.5}
  if(mode==='endless')D.mult*=ENDLESS.coin;
