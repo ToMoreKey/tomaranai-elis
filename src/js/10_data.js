@@ -1,0 +1,38 @@
+// ===== データ =====
+const WEAPONS=[
+ {id:'branch',name:'木の枝',atk:0,spd:0,cute:0,cost:0},
+ {id:'pointy',name:'とんがり棒',atk:3,spd:0,cute:0,cost:60},
+ {id:'lance',name:'回転ドリルランス',atk:7,spd:1,cute:0,cost:120},
+ {id:'stick',name:'マジカルステッキ',atk:2,spd:0,cute:6,cost:150},
+ {id:'sword',name:'伝説の聖剣',atk:18,spd:2,cute:2,cost:900,note:'なぜか頭に刺さっている'}];
+const ARMORS=[
+ {id:'traveler',name:'旅人の服',atk:0,spd:0,cute:0,cost:0},
+ {id:'raincoat',name:'よく滑るレインコート',atk:0,spd:4,cute:1,cost:100,tint:'#ffd23f'},
+ {id:'dress',name:'フリフリのドレス',atk:0,spd:1,cute:8,cost:180,tint:'#ff8fb8'},
+ {id:'spike',name:'トゲ付きアーマー',atk:4,spd:0,cute:-4,hp:1,cost:400,tint:'#a9b2bd'},
+ {id:'plush',name:'ふわふわぬいぐるみ着ぐるみ',atk:0,spd:1,cute:5,bounce:.2,cost:600,tint:'#d9a877'}];
+const STAGES=[
+ {id:1,name:'はじまりの下り坂',bossAt:300,boss:'king',coin:1,bg:['#8fd16a','#6fb850','#e9c98c','#d9b06f','#d4ad6d']},
+ {id:2,name:'そよかぜの草原街道',bossAt:450,boss:'tank',coin:1.5,bg:['#a6dc6e','#86c455','#ddd5bf','#b9b19a','#c6bea6']},
+ {id:3,name:'ころころ鉱山トンネル',bossAt:550,boss:'golem',coin:2,bg:['#3a3540','#2a2630','#6e5a46','#4e4034','#5d4c3c']},
+ {id:4,name:'王都のメインストリート',bossAt:650,boss:'knight',coin:3,bg:['#cbbfa4','#b4a688','#e8dfca','#a89878','#d6cbb2']},
+ {id:5,name:'魔王城・大階段',bossAt:750,boss:'maou',coin:4,bg:['#2a1f3a','#3a2c50','#9a2c40','#d4ae3c','#7c2234']}];
+const BOSSES={
+ king:{name:'キングスライム',hp:60,guard:0,r:.2,idle:1.7,cushion:1,gold:60},
+ tank:{name:'ゴブリン戦車隊',hp:150,guard:16,r:.2,idle:1.4,cushion:0,gold:120,shotK:'shell'},
+ golem:{name:'岩ゴーレム',hp:230,guard:0,minV:480,r:.22,idle:1.6,cushion:0,gold:200,shotK:'rock',line:'ゴゴゴ…'},
+ knight:{name:'誤解した騎士団長',hp:330,guard:26,r:.18,idle:1.2,cushion:0,gold:300,shotK:'spear',line:'止まれ、曲者め！'},
+ maou:{name:'魔王',hp:520,guard:38,r:.22,idle:1.1,cushion:0,gold:500,shotK:'orb',line:'よくぞ来た…いや、来すぎだ！'}};
+const KEY='elis-mvp-v1';
+const DEF={coins:0,L:{atk:0,spd:0,cute:0},own:['branch','traveler'],w:'branch',a:'traveler',best:0,stage:1,cleared:0,tut:0,seenOP:0,opt:{se:1,vib:1}};
+let sv=null;
+try{sv=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+sv=Object.assign(JSON.parse(JSON.stringify(DEF)),sv||{});sv.opt=Object.assign({se:1,vib:1},sv.opt||{});
+// 既存のセーブ（チュートリアル導入前）で遊んだ人には、チュートリアルを出さない
+try{if(sv.best>0&&!('tut' in (JSON.parse(localStorage.getItem(KEY)||'{}')||{})))sv.tut=1}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(sv))}catch(e){}};
+const W_=()=>WEAPONS.find(x=>x.id===sv.w),A_=()=>ARMORS.find(x=>x.id===sv.a);
+function stats(){const w=W_(),a=A_();return{
+ atk:5+3*sv.L.atk+w.atk+a.atk, spd:1+sv.L.spd+w.spd+a.spd, cute:Math.max(0,2*sv.L.cute+w.cute+a.cute), hp:3+(a.hp||0), bounce:a.bounce||0}}
+const derive=s=>({top:360+34*s.spd,acc:70+8*s.spd,keep:Math.min(.92,.5+.025*s.spd+s.bounce),mult:1+s.cute*.08,charm:Math.min(.3,s.cute*.015)});
+const upCost=l=>Math.round(15*Math.pow(1.38,l));

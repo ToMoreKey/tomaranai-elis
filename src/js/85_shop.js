@@ -1,0 +1,45 @@
+// ===== 拠点 =====
+function renderShop(){
+ const s=stats(),d=derive(s);
+ $('#coinPill').textContent=sv.coins+' G';
+ $('#bestTxt').textContent=(sv.cleared>=STAGES.length?'全ステージクリア！ ':'')+(sv.best?`ベスト記録 ${sv.best} m`:'まずは一回転がってみよう');
+ const rows=[['atk','攻撃力',s.atk,'敵を吹き飛ばす基礎威力'],['spd','スピード',s.spd,`最高速 ${d.top}・減速耐性 ${Math.round(d.keep*100)}%`],['cute','かわいさ',s.cute,`おひねり ×${d.mult.toFixed(2)}・応援${s.cute>=10?'＋回復':''}`]];
+ $('#stats').innerHTML=rows.map(([k,n,v,desc])=>{const c=upCost(sv.L[k]);return`<div class="row"><b>${n} ${v}</b><span>Lv${sv.L[k]}・${desc}</span><button class="up" data-up="${k}" ${sv.coins<c?'disabled':''}>強化 ${c}G</button></div>`}).join('');
+ const chip=(it,kind)=>{const own=sv.own.includes(it.id),eq=(kind==='w'?sv.w:sv.a)===it.id;
+  const sg=v=>(v>0?'+':'')+v,eff=[it.atk&&'攻'+sg(it.atk),it.spd&&'速'+sg(it.spd),it.cute&&'かわ'+sg(it.cute),it.hp&&'体力+'+it.hp,it.bounce&&'減速しにくい',it.note].filter(Boolean).join(' ')||'初期装備';
+  return`<button class="chip${eq?' eq':''}" data-eq="${kind}:${it.id}" ${!own&&sv.coins<it.cost?'disabled style="opacity:.5"':''}>${it.name}<em>${eq?'装備中':own?'装備する':it.cost+'Gで購入'}・${eff}</em></button>`};
+ $('#sList').innerHTML=STAGES.map(st=>{const open=st.id<=sv.cleared+1,on=sv.stage===st.id;
+  return`<button class="chip${on?' eq':''}" data-st="${st.id}" ${open?'':'disabled style="opacity:.5"'}>${st.id}. ${st.name}<em>${!open?'前のステージをクリアで解放':sv.cleared>=st.id?'クリア済み・ボス '+BOSSES[st.boss].name:'ボスまで '+st.bossAt+' m'}</em></button>`}).join('');
+ $('#optList').innerHTML=[['se','効果音'],['vib','振動（対応端末のみ）']].map(([k,n])=>`<button class="chip${sv.opt[k]?' eq':''}" data-opt="${k}">${n}<em>${sv.opt[k]?'ON':'OFF'}</em></button>`).join('');
+ $('#wList').innerHTML=WEAPONS.map(x=>chip(x,'w')).join('');
+ $('#aList').innerHTML=ARMORS.map(x=>chip(x,'a')).join('');
+}
+function openShop(){state='shop';compose();renderShop();$('#result').classList.remove('on');$('#shop').classList.add('on');$('#shop').scrollTop=0}
+$('#shop').addEventListener('click',e=>{
+ const u=e.target.closest('[data-up]'),q=e.target.closest('[data-eq]'),st=e.target.closest('[data-st]');
+ if(st){sv.stage=+st.dataset.st;ST=STAGES[sv.stage-1];save();renderShop();SE.ui()}
+ const op=e.target.closest('[data-opt]');if(op){const k=op.dataset.opt;sv.opt[k]=sv.opt[k]?0:1;save();renderShop();SE.ui();if(k==='vib')vib(60)}
+ if(e.target.closest('#replayOP'))playOpening(true);
+ audioInit();
+ if(u){const k=u.dataset.up,c=upCost(sv.L[k]);if(sv.coins>=c){sv.coins-=c;sv.L[k]++;save();renderShop();SE.buy()}}
+ if(q){const[kind,id]=q.dataset.eq.split(':'),it=(kind==='w'?WEAPONS:ARMORS).find(x=>x.id===id);
+  if(!sv.own.includes(id)){if(sv.coins<it.cost)return;sv.coins-=it.cost;sv.own.push(id)}
+  sv[kind]=id;save();compose();renderShop();SE.ui()}
+});
+$('#reset').addEventListener('click',()=>{sv=JSON.parse(JSON.stringify(DEF));save();compose();renderShop()});
+$('#movieSkip').addEventListener('click',()=>endOpening());
+const OP_SRC='assets/movie/opening.mp4';let opReady=false,opAfter=null;
+{const v=$('#opVideo');v.addEventListener('loadedmetadata',()=>{opReady=true;$('#replayOP').hidden=false});v.addEventListener('error',()=>{opReady=false});v.addEventListener('ended',()=>endOpening());v.src=OP_SRC}
+function playOpening(replay,after){
+ if(!opReady){after&&after();return}
+ opAfter=after||null;const m=$('#movie'),v=$('#opVideo');m.classList.add('on');v.currentTime=0;v.muted=!sv.opt.se;
+ v.play().catch(()=>{v.muted=true;v.play().catch(()=>endOpening())});
+}
+function endOpening(){const v=$('#opVideo');try{v.pause()}catch(e){}$('#movie').classList.remove('on');if(!sv.seenOP){sv.seenOP=1;save()}const f=opAfter;opAfter=null;f&&f()}
+$('#start').addEventListener('click',()=>{audioInit();if(!sv.seenOP&&opReady)playOpening(false,newRun);else newRun()});
+$('#retry').addEventListener('click',newRun);
+$('#toShop').addEventListener('click',openShop);
+
+// プレビュー（ゆっくり回転）
+const pv=$('#pv'),pg=pv.getContext('2d');
+function drawPreview(t){if(!cache[0])return;pg.clearRect(0,0,340,340);pg.save();pg.translate(170,170);pg.rotate(Math.sin(t/900)*.35);pg.drawImage(cache[0],-150,-150,300,300);pg.restore()}

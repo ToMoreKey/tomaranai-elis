@@ -1,0 +1,5 @@
+__pycache__/
+.tmp_art/
+.tmp_test_*.html
+_site/
+tools/antigravity_kit/output/

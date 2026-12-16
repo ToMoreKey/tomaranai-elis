@@ -1,0 +1,127 @@
+#!/usr/bin/env python3
+"""art_src/ の生成イラストから、ゲーム用の透過レイヤー（assets/*.webp）を作る。
+
+使い方:
+    pip install numpy opencv-python pillow
+    python3 tools/art/make_layers.py            # art_src/ にあるものを全部作り直す
+
+art_src/ の命名規則（拡張子は .png / .jpg どちらでも可）
+    stand_base            立ち絵の素体（紺のインナー姿）。すべての立ち絵の基準
+    roll_base             転がりの素体。すべての転がりの基準
+    stand_armor_NN_xxx    素体に防具を着せた全身画像  → assets/armor/stand_armor_NN_xxx.webp（差分だけ）
+    stand_weapon_NN_xxx   素体に武器を持たせた全身画像 → assets/weapon/stand_weapon_NN_xxx.webp（差分だけ）
+    roll_armor_NN_xxx / roll_weapon_NN_xxx  転がりの同上
+    roll_face_mid / roll_face_fast         転がりの表情差分（全体をそのまま使う）
+
+切り抜き枠は固定（CROP_*）。枠を変えると、ゲーム側の FIT_ART（転がりの体の中心と半径）も測り直しが必要。
+"""
+import os, re, glob, subprocess, sys
+import numpy as np, cv2
+from PIL import Image
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+SRC = os.path.join(ROOT, 'art_src')
+OUT = os.path.join(ROOT, 'assets')
+TMP = os.path.join(ROOT, '.tmp_art')
+CUTOUT = os.path.join(os.path.dirname(__file__), 'cutout.py')
+
+# 立ち絵: 元画像(1752x2336)の (x0,y0,x1,y1) を切り出し、高さ1000pxに縮小
+CROP_STAND = (179, 115, 1410, 2289); STAND_H = 1000
+# 転がり: 元画像(2048x2048)の (x0,y0) から一辺 side の正方形を切り出し、320pxに縮小
+CROP_ROLL = (127, 121, 1794); ROLL_SIZE = 320
+
+
+def find(name):
+    for ext in ('.png', '.jpg', '.jpeg', '.webp'):
+        p = os.path.join(SRC, name + ext)
+        if os.path.exists(p):
+            return p
+    return None
+
+
+def cut(name):
+    os.makedirs(TMP, exist_ok=True)
+    dst = os.path.join(TMP, name + '.png')
+    subprocess.run([sys.executable, CUTOUT, find(name), dst], check=True)
+    return np.array(Image.open(dst))
+
+
+def diff_layer(base, full, min_area, drop_navy=False):
+    A = base[..., :3].astype(int); B = full[..., :3].astype(int); fa = full[..., 3]
+    d = np.abs(A - B).sum(2)
+    m = (d > 45).astype(np.uint8)
+    m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+    m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((13, 13), np.uint8))
+    n, lab, st, _ = cv2.connectedComponentsWithStats(m)
+    keep = np.zeros_like(m)
+    for i in range(1, n):
+        if st[i, 4] > min_area:
+            keep[lab == i] = 1
+    cnts, _ = cv2.findContours(keep, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+    fill = np.zeros_like(keep); cv2.drawContours(fill, cnts, -1, 1, -1)
+    fill[(d < 25) & (keep == 0)] = 0           # 両方で同じ部分（髪・インナー）は素体に任せる
+    if drop_navy:                               # 武器レイヤーに素体の紺の袖を入れない
+        hsv = cv2.cvtColor(np.ascontiguousarray(full[..., :3]), cv2.COLOR_RGB2HSV)
+        fill[(hsv[..., 0] > 100) & (hsv[..., 0] < 135) & (hsv[..., 1] > 50) & (hsv[..., 2] < 130)] = 0
+    a = cv2.GaussianBlur((fill * 255).astype(np.uint8), (5, 5), 0)
+    return np.dstack([full[..., :3], np.minimum(a, fa)])
+
+
+def shade_mask(base):
+    """インナー（紺）部分の陰影マスク。イラスト未作成の防具を、この部分を染めて仮表示する。"""
+    hsv = cv2.cvtColor(np.ascontiguousarray(base[..., :3]), cv2.COLOR_RGB2HSV)
+    navy = (hsv[..., 0] > 100) & (hsv[..., 0] < 135) & (hsv[..., 1] > 45) & (hsv[..., 2] < 140) & (base[..., 3] > 0)
+    navy = cv2.morphologyEx(navy.astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+    v = hsv[..., 2].astype(float)
+    g = (np.clip(0.45 + (v - 30) / 90 * 0.6, 0.4, 1.0) * 255).astype(np.uint8)
+    return np.dstack([g, g, g, cv2.GaussianBlur(navy * 255, (3, 3), 0)])
+
+
+def save_stand(arr, path):
+    x0, y0, x1, y1 = CROP_STAND
+    sc = STAND_H / (y1 - y0)
+    im = Image.fromarray(arr[y0:y1, x0:x1].astype(np.uint8), 'RGBA').resize((round((x1 - x0) * sc), STAND_H), Image.LANCZOS)
+    os.makedirs(os.path.dirname(path), exist_ok=True); im.save(path, quality=88, method=4)
+
+
+def save_roll(arr, path):
+    X0, Y0, side = CROP_ROLL
+    out = np.zeros((side, side, 4), np.uint8); src = arr.astype(np.uint8)
+    sx0, sy0 = max(0, X0), max(0, Y0); sx1, sy1 = min(src.shape[1], X0 + side), min(src.shape[0], Y0 + side)
+    out[sy0 - Y0:sy1 - Y0, sx0 - X0:sx1 - X0] = src[sy0:sy1, sx0:sx1]
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    Image.fromarray(out, 'RGBA').resize((ROLL_SIZE, ROLL_SIZE), Image.LANCZOS).save(path, quality=88, method=4)
+
+
+def main():
+    made = []
+    for kind, saver in (('stand', save_stand), ('roll', save_roll)):
+        if not find(kind + '_base'):
+            continue
+        base = cut(kind + '_base')
+        if kind == 'roll':  # 生成AIの出力サイズが違っても、基準に合わせる
+            pass
+        saver(base, os.path.join(OUT, 'elis', kind + '_base.webp')); made.append(kind + '_base')
+        saver(shade_mask(base), os.path.join(OUT, 'elis', kind + '_inner_mask.webp')); made.append(kind + '_inner_mask')
+        names = sorted({os.path.splitext(os.path.basename(p))[0] for p in glob.glob(os.path.join(SRC, kind + '_*'))})
+        for nm in names:
+            if nm == kind + '_base':
+                continue
+            full = cut(nm)
+            if full.shape[:2] != base.shape[:2]:
+                full = np.array(Image.fromarray(full, 'RGBA').resize((base.shape[1], base.shape[0]), Image.LANCZOS))
+            if re.match(kind + r'_armor_', nm):
+                saver(diff_layer(base, full, 3000), os.path.join(OUT, 'armor', nm + '.webp'))
+            elif re.match(kind + r'_weapon_', nm):
+                saver(diff_layer(base, full, 1500, drop_navy=(kind == 'roll')), os.path.join(OUT, 'weapon', nm + '.webp'))
+            elif re.match(kind + r'_face_', nm):
+                saver(full, os.path.join(OUT, 'elis', nm + '.webp'))
+            else:
+                print('skip (命名規則外):', nm); continue
+            made.append(nm)
+    for nm in made:
+        print('ok', nm)
+
+
+if __name__ == '__main__':
+    main()

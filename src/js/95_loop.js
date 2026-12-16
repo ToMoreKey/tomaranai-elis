@@ -1,0 +1,16 @@
+// ===== ループ =====
+let last=performance.now();
+function loop(now){
+ const dt=Math.min(.05,(now-last)/1000);last=now;
+ if(state==='run'){
+  {const ox=R.tx;if(keys.ArrowLeft)R.tx=clampX(R.tx-W*1.1*dt);if(keys.ArrowRight)R.tx=clampX(R.tx+W*1.1*dt);if(R.tut)R.tut.moved+=Math.abs(R.tx-ox)}
+  if(R.cut){R.cut.t+=dt;if(R.cut.t>R.cut.dur)R.cut=null}
+  step(R.cut?dt*.3:dt)}
+ render();
+ if(state==='shop')drawPreview(now);
+ requestAnimationFrame(loop);
+}
+compose();renderShop();
+{const b=$('#start');b.disabled=true;b.textContent='読み込み中…';
+ loadArt().then(()=>{compose();renderShop();b.disabled=false;b.textContent='つまずいて出発！'})}
+requestAnimationFrame(loop);

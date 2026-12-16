@@ -1,0 +1,80 @@
+#!/usr/bin/env python3
+"""基本動作テスト（本番ビルドとテスト版ビルド）。
+  初回のみ: pip install playwright && playwright install chromium
+  python3 tools/test_smoke.py
+確認すること:
+  - ページエラーが出ない／イラスト素材がすべて読み込める
+  - 新規セーブでチュートリアルが最後まで進み、完了フラグが保存される
+  - ランが始まり、止まるとリザルトが出る
+  - テスト版はセーブのキーが本番と別で、「TEST版」が出る。本番にはテスト版の印がない
+"""
+import functools, http.server, os, subprocess, sys, threading
+from playwright.sync_api import sync_playwright
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+fails = []
+
+
+def check(name, ok, info=''):
+    print(('PASS ' if ok else 'FAIL ') + name + (f'  ({info})' if info else ''))
+    if not ok:
+        fails.append(name)
+
+
+def serve():
+    class Quiet(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+    h = functools.partial(Quiet, directory=ROOT)
+    s = http.server.ThreadingHTTPServer(('127.0.0.1', 0), h)
+    threading.Thread(target=s.serve_forever, daemon=True).start()
+    return s
+
+
+def run_page(pg, url, key):
+    errs = []
+    pg.on('pageerror', lambda e: errs.append(str(e)))
+    bad = []
+    pg.on('response', lambda r: r.status >= 400 and '/assets/' in r.url and 'movie' not in r.url and bad.append(r.url))
+    pg.goto(url); pg.evaluate('localStorage.clear()'); pg.reload(); pg.wait_for_timeout(1500)
+    check('素材の読み込み', not bad, ', '.join(bad))
+    check('出発ボタンが有効', pg.is_enabled('#start'))
+    pg.click('#start'); pg.wait_for_timeout(1500)
+    for _ in range(3):
+        pg.mouse.move(200, 600); pg.mouse.down(); pg.mouse.move(60, 600, steps=8); pg.mouse.move(330, 600, steps=12); pg.mouse.up()
+    done = 0
+    for _ in range(250):
+        pg.wait_for_timeout(100)
+        done = pg.evaluate(f"()=>{{try{{return (JSON.parse(localStorage.getItem('{key}')||'{{}}').tut)||0}}catch(e){{return 0}}}}")
+        if done:
+            break
+    check('チュートリアル完了', bool(done))
+    for _ in range(900):   # 操作しなければいずれ止まる
+        pg.wait_for_timeout(100)
+        if pg.evaluate("document.querySelector('#result').classList.contains('on')"):
+            break
+    check('リザルト表示', pg.evaluate("document.querySelector('#result').classList.contains('on')"))
+    check('ページエラーなし', not errs, ' / '.join(errs[:3]))
+
+
+def main():
+    subprocess.check_call([sys.executable, os.path.join(ROOT, 'tools', 'build.py')])
+    tmp = os.path.join(ROOT, '.tmp_test_dev.html')
+    subprocess.check_call([sys.executable, os.path.join(ROOT, 'tools', 'build.py'), tmp, '--variant', 'dev'])
+    prod = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
+    check('本番にテスト版の印がない', 'elis-dev-v1' not in prod and 'devBadge' not in prod)
+    dev = open(tmp, encoding='utf-8').read()
+    check('テスト版はセーブが別', "const KEY='elis-dev-v1';" in dev and 'TEST版' in dev)
+    s = serve(); base = f'http://127.0.0.1:{s.server_address[1]}/'
+    with sync_playwright() as p:
+        b = p.chromium.launch()
+        print('--- 本番ビルド'); run_page(b.new_page(viewport={'width': 390, 'height': 780}), base + 'index.html', 'elis-mvp-v1')
+        print('--- テスト版ビルド'); run_page(b.new_page(viewport={'width': 390, 'height': 780}), base + '.tmp_test_dev.html', 'elis-dev-v1')
+        b.close()
+    s.shutdown(); os.remove(tmp)
+    print('RESULT:', 'OK' if not fails else 'NG ' + ', '.join(fails))
+    sys.exit(1 if fails else 0)
+
+
+if __name__ == '__main__':
+    main()

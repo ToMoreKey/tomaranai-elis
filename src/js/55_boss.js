@@ -1,0 +1,40 @@
+// ===== ボス =====
+function startBoss(){
+ const b=BOSSES[ST.boss];
+ R.boss=Object.assign({},b,{kind:ST.boss,x:W/2,y:-W*.3,r:W*b.r,max:b.hp,ph:'enter',t:0,tx:W/2,sq:0,st:1});
+ R.objs=R.objs.filter(o=>o.y>H*.35);
+ txt(W/2,H*.42,b.name+' 出現！','#ff5c8a',30);SE.boss();if(b.line)txt(W/2,H*.5,'「'+b.line+'」','#fff',20);
+}
+function updBoss(dt){
+ const B=R.boss,home=Math.max(H*.2,96+B.r*1.05),lim=x=>Math.max(road.l+B.r*.6,Math.min(road.r-B.r*.6,x));
+ B.t+=dt;B.sq=Math.max(0,B.sq-dt);
+ if(B.ph==='dead'){B.x+=B.fly.vx*dt;B.y+=B.fly.vy*dt;B.fly.s*=Math.pow(.35,dt);B.fly.a+=B.fly.va*dt;
+  if(B.fly.s<.1&&!B.gone){B.gone=1;R.parts.push({x:B.x,y:Math.max(30,B.y),vx:0,vy:0,t:0,life:.9,c:'#fff',r:26,star:1})}return}
+ if(R.end>0)return;
+ if(B.ph==='enter'){B.y+=(home-B.y)*Math.min(1,dt*2.5);if(B.t>1.3){B.ph='idle';B.t=0}return}
+ if(B.ph==='idle'){
+  B.x+=(B.tx-B.x)*Math.min(1,dt*2);if(Math.abs(B.tx-B.x)<6)B.tx=lim(rnd(road.l,road.r));
+  if(B.shotK){B.st-=dt;if(B.st<=0){B.st=rnd(.65,1.05);R.objs.push({k:B.shotK,x:B.x+rnd(-B.r*.4,B.r*.4),y:B.y+B.r*.8,r:ES*(B.shotK==='rock'?.26:.18),vy:260*U})}}
+  if(B.kind==='king'&&Math.random()<dt*.6)R.objs.push(Object.assign(mkObj('slime',B.x,B.y+B.r*.6),{vy:60*U}));
+  if(B.t>B.idle){B.ph='warn';B.t=0;B.tx=lim(R.ex)}return}
+ if(B.ph==='warn'){B.x+=(B.tx-B.x)*Math.min(1,dt*5);if(B.t>.75){B.ph='dash';B.t=0;B.hitDone=0}return}
+ if(B.ph==='dash'){B.y+=1100*U*dt;
+  if(!B.hitDone){const dx=B.x-R.ex,dy=B.y-EY;if(dx*dx+dy*dy<(B.r*.8+ER)**2){B.hitDone=1;bossHit(B);return}}
+  if(B.y>EY)B.ph='back';return}
+ if(B.ph==='back'){B.y+=(home-B.y)*Math.min(1,dt*3);if(Math.abs(B.y-home)<4){B.ph='idle';B.t=0}}
+}
+function bossHit(B){
+ const dmg=S.atk*(1+R.v/300);B.ph='back';B.sq=.3;
+ if(dmg>=B.guard&&R.v>=(B.minV||0)){
+  B.hp-=dmg;R.combo++;R.maxCombo=Math.max(R.maxCombo,R.combo);
+  burst(B.x,B.y+B.r*.5,'#fff',16,420);txt(B.x,B.y+B.r,Math.round(dmg)+' ダメージ','#ffd23f',24);
+  SE.bossHit();
+  if(B.cushion){R.v*=.8;txt(R.ex,EY-ES*.7,'ぽよーん！','#fff',24)}else R.v=Math.min(D.top*1.2,R.v+30);
+  if(B.hp<=0){B.hp=0;B.ph='dead';B.fly={vx:rnd(-40,40),vy:-900*U,s:1,a:0,va:rnd(-6,6)};
+   R.clear=1;R.kills++;R.coins+=B.gold*D.mult*ST.coin;R.end=2.4;cutin('とどめっ！','#ffb02e');SE.kill();txt(W/2,H*.42,'撃破！','#ffd23f',42)}
+ }else{R.v*=.5;burst(B.x,B.y+B.r*.5,'#c9d6e3',10,260);hurt('ガキーン！');SE.bounce();txt(B.x,B.y+B.r,R.v<(B.minV||0)?'スピード不足！':'かたい！','#fff',22)}
+}
+const OBS={rock:['#9aa0a6','ゴツン！'],crate:['#b07a45','バキッ！'],cow:['#fff','モォ〜！'],shell:['#555','ドカン！'],
+ stall:['#e85a5a','屋台に突っ込んだ！'],spear:['#d8dde3','グサッ！'],orb:['#b46cff','ビリビリ！'],fire:['#ff8a3d','アチッ！']};
+const txt=(x,y,s,c='#fff',size=22)=>R.texts.push({x,y,s,c,size,t:0});
+function burst(x,y,c,n=10,sp=260){for(let i=0;i<n;i++){const a=Math.random()*7;R.parts.push({x,y,vx:Math.cos(a)*sp*rnd(.3,1),vy:Math.sin(a)*sp*rnd(.3,1),t:0,life:rnd(.4,.8),c,r:rnd(3,6)})}}
