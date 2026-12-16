@@ -2,7 +2,7 @@
 function startBoss(){
  const b=BOSSES[ST.boss];
  R.boss=Object.assign({},b,{kind:ST.boss,x:W/2,y:-W*.3,r:W*b.r,max:b.hp,ph:'enter',t:0,tx:W/2,sq:0,st:1});
- R.objs=R.objs.filter(o=>o.y>H*.35);
+ R.objs=R.objs.filter(o=>o.y>EY||(o.y>H*.35&&!HAZ.has(o.k))); // ボス戦では障害物を残さない（攻撃だけに集中）
  R.bossT0=R.t;dexSeen('boss_'+ST.boss);
  txt(W/2,H*.42,b.name+' 出現！','#ff5c8a',30);SE.boss();if(b.line)txt(W/2,H*.5,'「'+b.line+'」','#fff',20);
 }
@@ -12,10 +12,14 @@ function updBoss(dt){
  if(B.ph==='dead'){B.x+=B.fly.vx*dt;B.y+=B.fly.vy*dt;B.fly.s*=Math.pow(.35,dt);B.fly.a+=B.fly.va*dt;
   if(B.fly.s<.1&&!B.gone){B.gone=1;R.parts.push({x:B.x,y:Math.max(30,B.y),vx:0,vy:0,t:0,life:.9,c:'#fff',r:26,star:1})}return}
  if(R.end>0)return;
+ if(B.pend)for(const p of B.pend){p.t-=dt;if(p.t<=0){p.done=1;R.objs.push({k:B.shotK,atk:1,x:p.x,y:B.y+B.r*.8,r:ES*(B.shotK==='rock'?.26:.18),vy:260*U})}}
+ if(B.pend)B.pend=B.pend.filter(p=>!p.done);
  if(B.ph==='enter'){B.y+=(home-B.y)*Math.min(1,dt*2.5);if(B.t>1.3){B.ph='idle';B.t=0}return}
  if(B.ph==='idle'){
   B.x+=(B.tx-B.x)*Math.min(1,dt*2);if(Math.abs(B.tx-B.x)<6)B.tx=lim(rnd(road.l,road.r));
-  if(B.shotK){B.st-=dt;if(B.st<=0){B.st=rnd(.65,1.05);R.objs.push({k:B.shotK,x:B.x+rnd(-B.r*.4,B.r*.4),y:B.y+B.r*.8,r:ES*(B.shotK==='rock'?.26:.18),vy:260*U})}}
+  // 攻撃：落とす場所を0.7秒前に予告（赤い線と！・ピコン）してから撃つ。当たるとハートが減る
+  if(B.shotK){B.st-=dt;if(B.st<=0){B.st=rnd(.8,1.2);const lw=(road.r-road.l)/5,x=Math.random()<.5?R.ex:B.x+rnd(-B.r*.4,B.r*.4),lane=Math.max(0,Math.min(4,Math.floor((x-road.l)/lw)));
+   (B.pend=B.pend||[]).push({x:road.l+(lane+.5)*lw,t:.7});SE.warn()}}
   if(B.kind==='king'&&Math.random()<dt*.6)R.objs.push(Object.assign(mkObj('slime',B.x,B.y+B.r*.6),{vy:60*U}));
   if(B.t>B.idle){B.ph='warn';B.t=0;B.tx=lim(R.ex)}return}
  if(B.ph==='warn'){B.x+=(B.tx-B.x)*Math.min(1,dt*5);if(B.t>.75){B.ph='dash';B.t=0;B.hitDone=0}return}

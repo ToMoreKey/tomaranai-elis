@@ -69,7 +69,8 @@ function obsKind(){const t={1:['rock','crate'],2:['rock','crate'],3:['rock','roc
 function foeKind(){return ST.id===4?(Math.random()<.5?'guard':'slime'):ST.id===5?'imp':'slime'}
 function spawnBossRow(){
  const n=5,lw=(road.r-road.l)/n,lx=i=>road.l+(i+.5)*lw,i=Math.floor(Math.random()*n);
- if(Math.random()<.5)for(let k=0;k<4;k++)R.objs.push({k:'coin',x:lx(i),y:-30-k*36*U,r:ES*.14});
+ if(R.hp<R.hpMax&&R.dist>=R.healAt){R.objs.push({k:'heart',x:lx(i),y:-40,r:ES*.2});R.healAt=R.dist+rnd(6000,9000)}
+ else if(Math.random()<.5)for(let k=0;k<4;k++)R.objs.push({k:'coin',x:lx(i),y:-30-k*36*U,r:ES*.14});
  else R.objs.push(mkObj(foeKind(),lx(i),-40));
  if(ST.id===2&&Math.random()<.35)R.objs.push({k:'wind',x:lx((i+2)%n),y:-50,r:lw*.5});
  R.next+=230;

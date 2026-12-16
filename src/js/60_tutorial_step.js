@@ -100,7 +100,7 @@ function step(dt){
   else if(OBS[o.k]){
    if(o.k==='cow'||o.k==='stall')o.hit=1;else o.dead=1;
    burst(o.x,o.y,OBS[o.k][0],12,300);
-   if(R.inv<=0){R.v*=D.keep;hurt(OBS[o.k][1]);SE.hit()}
+   if(R.inv<=0){R.v*=o.atk?Math.max(D.keep,.9):D.keep;hurt(OBS[o.k][1]);SE.hit()} // ボスの攻撃は勢いをあまり落とさない
   }else{ // 敵
    const dmg=S.atk*(1+R.v/300);
    if(dmg>=o.hp){

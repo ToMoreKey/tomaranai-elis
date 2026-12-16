@@ -701,7 +701,8 @@ function obsKind(){const t={1:['rock','crate'],2:['rock','crate'],3:['rock','roc
 function foeKind(){return ST.id===4?(Math.random()<.5?'guard':'slime'):ST.id===5?'imp':'slime'}
 function spawnBossRow(){
  const n=5,lw=(road.r-road.l)/n,lx=i=>road.l+(i+.5)*lw,i=Math.floor(Math.random()*n);
- if(Math.random()<.5)for(let k=0;k<4;k++)R.objs.push({k:'coin',x:lx(i),y:-30-k*36*U,r:ES*.14});
+ if(R.hp<R.hpMax&&R.dist>=R.healAt){R.objs.push({k:'heart',x:lx(i),y:-40,r:ES*.2});R.healAt=R.dist+rnd(6000,9000)}
+ else if(Math.random()<.5)for(let k=0;k<4;k++)R.objs.push({k:'coin',x:lx(i),y:-30-k*36*U,r:ES*.14});
  else R.objs.push(mkObj(foeKind(),lx(i),-40));
  if(ST.id===2&&Math.random()<.35)R.objs.push({k:'wind',x:lx((i+2)%n),y:-50,r:lw*.5});
  R.next+=230;
@@ -710,7 +711,7 @@ function spawnBossRow(){
 function startBoss(){
  const b=BOSSES[ST.boss];
  R.boss=Object.assign({},b,{kind:ST.boss,x:W/2,y:-W*.3,r:W*b.r,max:b.hp,ph:'enter',t:0,tx:W/2,sq:0,st:1});
- R.objs=R.objs.filter(o=>o.y>H*.35);
+ R.objs=R.objs.filter(o=>o.y>EY||(o.y>H*.35&&!HAZ.has(o.k))); // ボス戦では障害物を残さない（攻撃だけに集中）
  R.bossT0=R.t;dexSeen('boss_'+ST.boss);
  txt(W/2,H*.42,b.name+' 出現！','#ff5c8a',30);SE.boss();if(b.line)txt(W/2,H*.5,'「'+b.line+'」','#fff',20);
 }
@@ -720,10 +721,14 @@ function updBoss(dt){
  if(B.ph==='dead'){B.x+=B.fly.vx*dt;B.y+=B.fly.vy*dt;B.fly.s*=Math.pow(.35,dt);B.fly.a+=B.fly.va*dt;
   if(B.fly.s<.1&&!B.gone){B.gone=1;R.parts.push({x:B.x,y:Math.max(30,B.y),vx:0,vy:0,t:0,life:.9,c:'#fff',r:26,star:1})}return}
  if(R.end>0)return;
+ if(B.pend)for(const p of B.pend){p.t-=dt;if(p.t<=0){p.done=1;R.objs.push({k:B.shotK,atk:1,x:p.x,y:B.y+B.r*.8,r:ES*(B.shotK==='rock'?.26:.18),vy:260*U})}}
+ if(B.pend)B.pend=B.pend.filter(p=>!p.done);
  if(B.ph==='enter'){B.y+=(home-B.y)*Math.min(1,dt*2.5);if(B.t>1.3){B.ph='idle';B.t=0}return}
  if(B.ph==='idle'){
   B.x+=(B.tx-B.x)*Math.min(1,dt*2);if(Math.abs(B.tx-B.x)<6)B.tx=lim(rnd(road.l,road.r));
-  if(B.shotK){B.st-=dt;if(B.st<=0){B.st=rnd(.65,1.05);R.objs.push({k:B.shotK,x:B.x+rnd(-B.r*.4,B.r*.4),y:B.y+B.r*.8,r:ES*(B.shotK==='rock'?.26:.18),vy:260*U})}}
+  // 攻撃：落とす場所を0.7秒前に予告（赤い線と！・ピコン）してから撃つ。当たるとハートが減る
+  if(B.shotK){B.st-=dt;if(B.st<=0){B.st=rnd(.8,1.2);const lw=(road.r-road.l)/5,x=Math.random()<.5?R.ex:B.x+rnd(-B.r*.4,B.r*.4),lane=Math.max(0,Math.min(4,Math.floor((x-road.l)/lw)));
+   (B.pend=B.pend||[]).push({x:road.l+(lane+.5)*lw,t:.7});SE.warn()}}
   if(B.kind==='king'&&Math.random()<dt*.6)R.objs.push(Object.assign(mkObj('slime',B.x,B.y+B.r*.6),{vy:60*U}));
   if(B.t>B.idle){B.ph='warn';B.t=0;B.tx=lim(R.ex)}return}
  if(B.ph==='warn'){B.x+=(B.tx-B.x)*Math.min(1,dt*5);if(B.t>.75){B.ph='dash';B.t=0;B.hitDone=0}return}
@@ -849,7 +854,7 @@ function step(dt){
   else if(OBS[o.k]){
    if(o.k==='cow'||o.k==='stall')o.hit=1;else o.dead=1;
    burst(o.x,o.y,OBS[o.k][0],12,300);
-   if(R.inv<=0){R.v*=D.keep;hurt(OBS[o.k][1]);SE.hit()}
+   if(R.inv<=0){R.v*=o.atk?Math.max(D.keep,.9):D.keep;hurt(OBS[o.k][1]);SE.hit()} // ボスの攻撃は勢いをあまり落とさない
   }else{ // 敵
    const dmg=S.atk*(1+R.v/300);
    if(dmg>=o.hp){
@@ -1076,7 +1081,13 @@ function drawHUD(){
 }
 // 障害物の予告マーク（まだ画面の上にいる障害物の位置に「！」）
 function drawWarn(){
- const y0=H*.16,seen=new Set();
+ const y0=H*.16,seen=new Set(),B=R.boss;
+ // ボスの攻撃の予告：落ちてくるレーンに赤い帯と、エリスの高さに！
+ if(B&&B.pend&&B.ph!=='dead')for(const p of B.pend){const k=1-p.t/.7,blink=Math.sin(R.t*22)>-.2,lw=(road.r-road.l)/5;
+  ctx.save();ctx.globalAlpha=.18+.22*k;ctx.fillStyle='#ff4d6d';ctx.fillRect(p.x-lw*.42,B.y+B.r*.6,lw*.84,EY+ER-B.y-B.r*.6);
+  const s=ES*(.24+.12*k);ctx.globalAlpha=blink?1:.4;ctx.translate(p.x,EY-ES*1.25);
+  ctx.beginPath();ctx.moveTo(0,-s);ctx.lineTo(s*1.05,s*.75);ctx.lineTo(-s*1.05,s*.75);ctx.closePath();ctx.fillStyle='#ff4d6d';ctx.fill();ctx.lineWidth=3;ctx.lineJoin='round';ctx.strokeStyle=INK;ctx.stroke();
+  ctx.fillStyle=INK;ctx.font=`800 ${Math.round(s*1.1)}px "M PLUS Rounded 1c",sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('!',0,s*.2);ctx.restore()}
  for(const o of R.objs){if(!o.warn||o.y>-o.r||o.hit)continue;
   const lane=Math.round(o.x/8);if(seen.has(lane))continue;seen.add(lane);
   const p=Math.max(0,Math.min(1,1+o.y/o.warn)),s=ES*(.22+.12*p),blink=Math.sin(R.t*22)>-.2;

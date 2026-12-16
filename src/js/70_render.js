@@ -202,7 +202,13 @@ function drawHUD(){
 }
 // 障害物の予告マーク（まだ画面の上にいる障害物の位置に「！」）
 function drawWarn(){
- const y0=H*.16,seen=new Set();
+ const y0=H*.16,seen=new Set(),B=R.boss;
+ // ボスの攻撃の予告：落ちてくるレーンに赤い帯と、エリスの高さに！
+ if(B&&B.pend&&B.ph!=='dead')for(const p of B.pend){const k=1-p.t/.7,blink=Math.sin(R.t*22)>-.2,lw=(road.r-road.l)/5;
+  ctx.save();ctx.globalAlpha=.18+.22*k;ctx.fillStyle='#ff4d6d';ctx.fillRect(p.x-lw*.42,B.y+B.r*.6,lw*.84,EY+ER-B.y-B.r*.6);
+  const s=ES*(.24+.12*k);ctx.globalAlpha=blink?1:.4;ctx.translate(p.x,EY-ES*1.25);
+  ctx.beginPath();ctx.moveTo(0,-s);ctx.lineTo(s*1.05,s*.75);ctx.lineTo(-s*1.05,s*.75);ctx.closePath();ctx.fillStyle='#ff4d6d';ctx.fill();ctx.lineWidth=3;ctx.lineJoin='round';ctx.strokeStyle=INK;ctx.stroke();
+  ctx.fillStyle=INK;ctx.font=`800 ${Math.round(s*1.1)}px "M PLUS Rounded 1c",sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('!',0,s*.2);ctx.restore()}
  for(const o of R.objs){if(!o.warn||o.y>-o.r||o.hit)continue;
   const lane=Math.round(o.x/8);if(seen.has(lane))continue;seen.add(lane);
   const p=Math.max(0,Math.min(1,1+o.y/o.warn)),s=ES*(.22+.12*p),blink=Math.sin(R.t*22)>-.2;
