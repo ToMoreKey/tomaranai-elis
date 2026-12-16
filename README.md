@@ -18,6 +18,7 @@
 - `tools/build.py` … `src/` から `index.html` を生成（`--variant dev` でテスト版）
 - `tools/make_site.py` … 本番とテスト版をまとめた公開サイトを組み立てる（GitHub Actions 用）
 - `tools/art/` … 素材パイプライン（`cutout.py` 背景の切り抜き、`make_layers.py` 差分レイヤーの生成、`make_story.py` 紙芝居の絵の変換、`make_bosses.py` ボスのイラストの変換）
+- `tools/art/content_prompts.py` … 追加イラスト（新装備・小物・掛け合い・エンディング）のプロンプトと Antigravity キット（`tools/content_kit/`）を作る
 - `tools/antigravity_kit/` … 残りの装備イラスト16枚を Antigravity で一括生成するための指示書・ジョブ一覧・ずれ判定
 - `tools/test_smoke.py` … 基本動作テスト（本番／テスト版）
 - `tools/bot_difficulty.py` … 自動で転がるBOT（難易度の確認用）

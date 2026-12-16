@@ -20,6 +20,7 @@ SRC = os.path.join(ROOT, 'src')
 JS_ORDER = [
     'js/00_util.js',
     'js/10_data.js',
+    'js/12_content.js',
     'js/20_procedural_art.js',
     'js/25_audio.js',
     'js/30_art.js',
@@ -30,6 +31,7 @@ JS_ORDER = [
     'js/70_render.js',
     'js/80_result.js',
     'js/85_shop.js',
+    'js/86_extra.js',
     'js/90_input.js',
     'js/95_loop.js',
 ]
@@ -50,6 +52,12 @@ def build(variant='prod'):
     js = ''.join(open(os.path.join(SRC, p), encoding='utf-8').read() for p in JS_ORDER)
     if tpl.count('{{JS}}') != 1:
         sys.exit('テンプレートに {{JS}} が1つだけ必要です')
+    # assets/ にある画像の一覧を埋め込む。一覧にない画像（まだ届いていない絵）は読みに行かず、仮表示にする
+    have = []
+    for d, _, fs in os.walk(os.path.join(ROOT, 'assets')):
+        for f in fs:
+            have.append(os.path.relpath(os.path.join(d, f), ROOT).replace(os.sep, '/'))
+    js = 'const HAVE=new Set(' + repr(sorted(have)).replace("'", '"') + ');\n' + js
     html = tpl.replace('{{JS}}', '\n{\n' + js + '}\n')
     if variant == 'dev':
         if html.count(PROD_KEY) != 1:

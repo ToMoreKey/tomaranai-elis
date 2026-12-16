@@ -93,5 +93,13 @@ function drawWeapon(g,id){
   g.strokeStyle=INK;g.lineWidth=14;g.beginPath();g.moveTo(70,190);g.lineTo(200,132);g.stroke();g.strokeStyle='#ff8fb8';g.lineWidth=7;g.stroke();
   star(g,214,124,30,'#ffd23f',6);ell(g,214,126,6,6,'#fff',0);
   heart(g,236,176,1.4,'#ff5c8a');heart(g,190,84,1.1,'#ff5c8a');
+ }else if(id==='hammer'){
+  g.strokeStyle=INK;g.lineWidth=14;g.beginPath();g.moveTo(70,190);g.lineTo(190,128);g.stroke();g.strokeStyle='#ffd23f';g.lineWidth=7;g.stroke();
+  g.save();g.translate(204,118);g.rotate(-.48);g.fillStyle='#ff5c8a';g.strokeStyle=INK;g.lineWidth=6;g.beginPath();g.roundRect(-20,-34,40,68,12);g.fill();g.stroke();
+  g.fillStyle='#8fd3ff';for(const y of[-34,22]){g.beginPath();g.roundRect(-20,y,40,12,5);g.fill();g.stroke()}g.restore();
+ }else if(id==='broom'){
+  g.strokeStyle=INK;g.lineWidth=14;g.beginPath();g.moveTo(40,206);g.lineTo(196,124);g.stroke();g.strokeStyle='#9b6a3c';g.lineWidth=7;g.stroke();
+  g.save();g.translate(214,114);g.rotate(-.48);g.beginPath();g.moveTo(-6,-14);g.lineTo(44,-30);g.lineTo(48,30);g.lineTo(-6,14);g.closePath();g.fillStyle='#e6c56a';g.fill();g.lineWidth=6;g.strokeStyle=INK;g.stroke();
+  g.lineWidth=2;for(let i=-2;i<=2;i++){g.beginPath();g.moveTo(4,i*5);g.lineTo(44,i*11);g.stroke()}g.fillStyle='#ff5c8a';g.fillRect(-8,-14,10,28);g.restore();
  }
 }

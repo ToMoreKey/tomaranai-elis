@@ -4,13 +4,26 @@ const WEAPONS=[
  {id:'pointy',name:'とんがり棒',atk:3,spd:0,cute:0,cost:60},
  {id:'lance',name:'回転ドリルランス',atk:7,spd:1,cute:0,cost:120},
  {id:'stick',name:'マジカルステッキ',atk:2,spd:0,cute:6,cost:150},
- {id:'sword',name:'伝説の聖剣',atk:18,spd:2,cute:2,cost:900,note:'なぜか頭に刺さっている'}];
+ {id:'sword',name:'伝説の聖剣',atk:18,spd:2,cute:2,cost:900,note:'なぜか頭に刺さっている'},
+ {id:'hammer',name:'ピコピコハンマー',atk:10,spd:0,cute:3,cost:450,pico:1,note:'吹き飛ばすとピコッと鳴る'},
+ {id:'broom',name:'空とぶほうき',atk:3,spd:3,cute:1,cost:300,wind:1.6,note:'追い風が長持ち'}];
 const ARMORS=[
  {id:'traveler',name:'旅人の服',atk:0,spd:0,cute:0,cost:0},
  {id:'raincoat',name:'よく滑るレインコート',atk:0,spd:4,cute:1,cost:100,tint:'#ffd23f'},
  {id:'dress',name:'フリフリのドレス',atk:0,spd:1,cute:8,cost:180,tint:'#ff8fb8'},
  {id:'spike',name:'トゲ付きアーマー',atk:4,spd:0,cute:-4,hp:1,cost:400,tint:'#a9b2bd'},
- {id:'plush',name:'ふわふわぬいぐるみ着ぐるみ',atk:0,spd:1,cute:5,bounce:.2,cost:600,tint:'#d9a877'}];
+ {id:'plush',name:'ふわふわぬいぐるみ着ぐるみ',atk:0,spd:1,cute:5,bounce:.2,cost:600,tint:'#d9a877'},
+ {id:'maid',name:'メイド服',atk:0,spd:2,cute:6,cost:500,magnet:1,tint:'#3d3d4f',note:'コインを引き寄せる'},
+ {id:'hero',name:'勇者の鎧（修理済み）',atk:6,spd:2,cute:2,hp:1,cost:1500,req:4,tint:'#4f7bd8',note:'あの日こわれた鎧が、直って戻ってきた'}];
+// 小物（見た目だけ。性能は変わらない）。cost があれば購入、ach があれば実績の報酬で手に入る
+const ACCS=[
+ {id:'none',name:'なし'},
+ {id:'ribbon',name:'おおきなリボン',cost:200},
+ {id:'glasses',name:'まんまるメガネ',cost:250},
+ {id:'flower',name:'花かんむり',cost:300},
+ {id:'crown',name:'スライムの王冠',ach:'star1'},
+ {id:'catears',name:'ねこみみ',ach:'daily5'},
+ {id:'horns',name:'魔王のつの',ach:'end2000'}];
 const STAGES=[
  {id:1,name:'はじまりの下り坂',bossAt:300,boss:'king',coin:1,bg:['#8fd16a','#6fb850','#e9c98c','#d9b06f','#d4ad6d']},
  {id:2,name:'そよかぜの草原街道',bossAt:450,boss:'tank',coin:1.5,bg:['#a6dc6e','#86c455','#ddd5bf','#b9b19a','#c6bea6']},
@@ -32,15 +45,17 @@ const STORY=[
  {img:'assets/story/op_05.webp',who:'エリス',text:'わわわっ!? と、止まらないーーっ！',dx:'3%',dy:'2%'},
  {img:'assets/story/op_06.webp',who:'',text:'世界は、魔王城までずっと下り坂。こうして、止まらない冒険が始まった。',dx:'0',dy:'3%'}];
 const KEY='elis-mvp-v1';
-const DEF={coins:0,L:{atk:0,spd:0,cute:0},own:['branch','traveler'],w:'branch',a:'traveler',best:0,stage:1,cleared:0,tut:0,seenOP:0,opt:{se:1,vib:1}};
+const DEF={coins:0,L:{atk:0,spd:0,cute:0},own:['branch','traveler','none'],w:'branch',a:'traveler',acc:'none',best:0,stage:1,cleared:0,tut:0,seenOP:0,opt:{se:1,vib:1},
+ mode:'stage',stars:{},stat:{dist:0,kills:0,runs:0,combo:0,winds:0},dex:{},ach:[],title:'',endBest:0,daily:{day:'',done:0,count:0},talk:{},seenED:0};
 let sv=null;
 try{sv=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 sv=Object.assign(JSON.parse(JSON.stringify(DEF)),sv||{});sv.opt=Object.assign({se:1,vib:1},sv.opt||{});
+sv.stat=Object.assign({},DEF.stat,sv.stat||{});sv.daily=Object.assign({},DEF.daily,sv.daily||{});if(!sv.own.includes('none'))sv.own.push('none');
 // 既存のセーブ（チュートリアル導入前）で遊んだ人には、チュートリアルを出さない
 try{if(sv.best>0&&!('tut' in (JSON.parse(localStorage.getItem(KEY)||'{}')||{})))sv.tut=1}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(sv))}catch(e){}};
-const W_=()=>WEAPONS.find(x=>x.id===sv.w),A_=()=>ARMORS.find(x=>x.id===sv.a);
+const W_=()=>WEAPONS.find(x=>x.id===sv.w)||WEAPONS[0],A_=()=>ARMORS.find(x=>x.id===sv.a)||ARMORS[0];
 function stats(){const w=W_(),a=A_();return{
- atk:5+3*sv.L.atk+w.atk+a.atk, spd:1+sv.L.spd+w.spd+a.spd, cute:Math.max(0,2*sv.L.cute+w.cute+a.cute), hp:3+(a.hp||0), bounce:a.bounce||0}}
+ atk:5+3*sv.L.atk+w.atk+a.atk, spd:1+sv.L.spd+w.spd+a.spd, cute:Math.max(0,2*sv.L.cute+w.cute+a.cute), hp:3+(a.hp||0), bounce:a.bounce||0, magnet:a.magnet||0, wind:w.wind||1, pico:w.pico||0}}
 const derive=s=>({top:360+34*s.spd,acc:70+8*s.spd,keep:Math.min(.92,.5+.025*s.spd+s.bounce),mult:1+s.cute*.08,charm:Math.min(.3,s.cute*.015)});
 const upCost=l=>Math.round(15*Math.pow(1.38,l));

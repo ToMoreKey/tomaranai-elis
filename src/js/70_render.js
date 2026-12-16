@@ -185,7 +185,10 @@ function drawHUD(){
   ctx.fillStyle='#ff5c8a';ctx.beginPath();ctx.roundRect(bx,66,Math.max(0,bw*B.hp/B.max),12,6);ctx.fill();
   ctx.font='800 14px "M PLUS Rounded 1c",sans-serif';ctx.textBaseline='bottom';out(B.name,W/2,64,'center');
   if(B.minV){ctx.textBaseline='top';out('必要スピード '+B.minV,W/2,82,'center',R.v>=B.minV?'#ffd23f':'#ff9b9b')}}
- else if(!R.boss){ctx.font='800 14px "M PLUS Rounded 1c",sans-serif';ctx.textBaseline='top';out('ボスまで '+Math.max(0,ST.bossAt-m)+' m',W/2,20,'center')}
+ else if(!R.boss){ctx.font='800 14px "M PLUS Rounded 1c",sans-serif';ctx.textBaseline='top';
+  if(R.mode==='endless')out('エンドレス　ベスト '+sv.endBest+' m',W/2,20,'center');
+  else out('ボスまで '+Math.max(0,ST.bossAt-m)+' m',W/2,20,'center');
+  if(R.daily)out('デイリー：'+R.daily.mod.name,W/2,40,'center','#ffd23f')}
  ctx.font='800 26px "M PLUS Rounded 1c",sans-serif';ctx.textBaseline='top';
  for(let i=0;i<R.hpMax;i++){ctx.save();ctx.globalAlpha=i<R.hp?1:.25;heart(ctx,22+i*26,58,1.6,'#ff5c8a');ctx.restore()}
  // 勢いゲージ
@@ -194,7 +197,7 @@ function drawHUD(){
  ctx.fillStyle=k>.7?'#ff5c8a':k>.37?'#ffd23f':'#8fd3ff';ctx.beginPath();ctx.roundRect(14,gy,Math.max(16,gw*k),16,8);ctx.fill();
  ctx.font='800 14px "M PLUS Rounded 1c",sans-serif';ctx.textBaseline='bottom';out('いきおい '+Math.round(R.v),16,gy-2);
  if(R.combo>1){ctx.font='800 20px "M PLUS Rounded 1c",sans-serif';out(R.combo+' COMBO',W-14,gy-2,'right','#ffd23f')}
- if(R.intro>0){ctx.font='800 34px "M PLUS Rounded 1c",sans-serif';ctx.textBaseline='middle';out('つまずいた！',W/2,H*.4,'center','#fff');ctx.font='800 18px "M PLUS Rounded 1c",sans-serif';out('ステージ'+ST.id+'　'+ST.name,W/2,H*.4-44,'center','#ffd23f');
+ if(R.intro>0){ctx.font='800 34px "M PLUS Rounded 1c",sans-serif';ctx.textBaseline='middle';out('つまずいた！',W/2,H*.4,'center','#fff');ctx.font='800 18px "M PLUS Rounded 1c",sans-serif';out(R.mode==='endless'?'エンドレス　どこまで転がれるかな':R.daily?'デイリー：ステージ'+ST.id+'＋'+R.daily.mod.name:'ステージ'+ST.id+'　'+ST.name,W/2,H*.4-44,'center','#ffd23f');
   if(!R.tut){ctx.font='800 16px "M PLUS Rounded 1c",sans-serif';out('どこを触っても左右ドラッグで移動',W/2,H*.4+36,'center','#fff')}}
 }
 function render(){

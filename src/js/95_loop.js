@@ -12,5 +12,5 @@ function loop(now){
 }
 compose();renderShop();
 {const b=$('#start');b.disabled=true;b.textContent='読み込み中…';
- loadArt().then(()=>{compose();renderShop();b.disabled=false;b.textContent='つまずいて出発！'})}
+ loadArt().then(()=>{compose();renderShop();toastAch(checkAch());renderShop();b.disabled=false;b.textContent='つまずいて出発！'})}
 requestAnimationFrame(loop);

@@ -40,7 +40,7 @@ function drawTut(){
 }
 function hurt(msg){
  if(R.inv>0)return;
- R.hp--;R.inv=.9;R.combo=0;R.flash=.25;txt(R.ex,EY-ES*.6,msg,'#ffd23f',24);
+ R.hp--;R.hits++;R.inv=.9;R.combo=0;R.flash=.25;txt(R.ex,EY-ES*.6,msg,'#ffd23f',24);
 }
 function step(dt){
  R.t+=dt;
@@ -63,7 +63,12 @@ function step(dt){
  R.trail.unshift({x:R.ex,rot:R.rot});R.trail.length=Math.min(R.trail.length,6);
  if(R.tut){stepTut(dt)}
  else if(R.end<=0&&R.intro<=0)while(R.dist>=R.next)spawnRow();
- if(!R.tut&&!R.boss&&R.end<=0&&R.intro<=0&&R.dist/40>=ST.bossAt)startBoss();
+ if(R.mode==='endless'){ // エンドレス：400mごとに次の景色へ（最後は魔王城のまま、どんどん難しく）
+  if(R.end<=0&&R.seg<STAGES.length-1&&R.dist/40>=(R.seg+1)*ENDLESS.seg){R.seg++;ST=STAGES[R.seg];R.d0=R.dist;
+   txt(W/2,H*.36,'エリア '+(R.seg+1)+'　'+ST.name,'#ffd23f',24);SE.step()}}
+ else if(!R.tut&&!R.boss&&R.end<=0&&R.intro<=0&&R.dist/40>=ST.bossAt){
+  if(R.mode==='stage'&&!sv.talk[ST.boss+'_pre']){bossTalk(ST.boss);return}
+  startBoss()}
  if(R.boss)updBoss(dt);
  // 応援（かわいさ）
  const cheerRate=(S.cute>0?1+S.cute*.08:0)+(ST.id===4?1.8:0);
@@ -81,13 +86,15 @@ function step(dt){
   if(o.vx){o.x+=o.vx*dt;o.vx*=Math.pow(.05,dt);if(Math.abs(o.vx)<20)o.vx=0;o.x=Math.max(road.l,Math.min(road.r,o.x))}
   if(o.vx3){o.x+=o.vx3*dt;if(o.x<road.l+o.r||o.x>road.r-o.r){o.vx3*=-1;o.x=Math.max(road.l+o.r,Math.min(road.r-o.r,o.x))}}
   if(o.y>H+80){o.dead=1;continue}
+  if(!o.seen&&o.y>0){o.seen=1;if(DEXK.has(o.k))dexSeen(o.k)}
+  if(S.magnet&&o.k==='coin'&&R.end<=0){const mx=R.ex-o.x,my=EY-o.y,md=Math.hypot(mx,my);if(md<ES*2.4&&md>1){const sp=Math.min(md,560*U*dt);o.x+=mx/md*sp;o.y+=my/md*sp}}
   if(o.k==='rail'){if(R.end<=0&&Math.abs(o.x-R.ex)<o.r&&EY>o.y&&EY<o.y+o.len){R.v=Math.min(D.top*1.5,R.v+600*dt);R.windT=.4;
     if(!o.said){o.said=1;txt(R.ex,EY-ES*.7,'トロッコ超加速！','#ffd23f',24);SE.wind()}
     if(Math.random()<dt*30)R.parts.push({x:R.ex+rnd(-ER,ER),y:EY+ER*.5,vx:rnd(-80,80),vy:rnd(40,160),t:0,life:.35,c:'#ffd23f',r:3})}continue}
   if(o.hit||R.end>0)continue;
   const dx=o.x-R.ex,dy=o.y-EY,rr=o.r+ER;
   if(dx*dx+dy*dy>rr*rr)continue;
-  if(o.k==='wind'){if(!o.used){o.used=1;R.v=Math.min(D.top*1.4,R.v+140);R.windT=1.3;txt(R.ex,EY-ES*.7,'追い風！','#8fd3ff',26);SE.wind()}continue}
+  if(o.k==='wind'){if(!o.used){o.used=1;R.winds++;R.v=Math.min(D.top*1.4,R.v+140);R.windT=1.3*S.wind;txt(R.ex,EY-ES*.7,'追い風！','#8fd3ff',26);SE.wind()}continue}
   if(o.k==='coin'){o.dead=1;const g=(o.big||1)*D.mult*ST.coin;R.coins+=g;burst(o.x,o.y,'#ffd23f',5,140);txt(o.x,o.y,'+'+g.toFixed(g%1?1:0),'#ffd23f',18);SE.coin()}
   else if(o.k==='heart'){o.dead=1;R.hp=Math.min(R.hpMax,R.hp+1);burst(o.x,o.y,'#ff5c8a',8,160);txt(o.x,o.y,'回復！','#ff5c8a',20);SE.heal()}
   else if(OBS[o.k]){
@@ -98,7 +105,7 @@ function step(dt){
    const dmg=S.atk*(1+R.v/300);
    if(dmg>=o.hp){
     o.fly={vx:dx*4+rnd(-60,60),vy:-rnd(700,950)*U,s:1,a:0,va:rnd(-12,12)};o.hit=1;
-    R.kills++;R.combo++;R.maxCombo=Math.max(R.maxCombo,R.combo);
+    R.kills++;R.combo++;dexKill(o.k);if(S.pico)SE.pico();R.maxCombo=Math.max(R.maxCombo,R.combo);
     R.v=Math.min(top*1.2,R.v+22+R.combo*6);
     const g=o.gold*D.mult*ST.coin;R.coins+=g;
     txt(o.x,o.y-20,R.combo>1?R.combo+'コンボ！':'ドカーン！','#fff',R.combo>1?26:24);SE.smash(R.combo);

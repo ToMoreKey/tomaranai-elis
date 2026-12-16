@@ -16,12 +16,36 @@ const ART={
 // ボスのイラスト（tools/art/make_bosses.py で作る。読めないときは簡易グラフィック）
 ART.boss={king:'assets/boss/boss_king.webp',tank:'assets/boss/boss_tank.webp',golem:'assets/boss/boss_golem.webp',
  knight:'assets/boss/boss_knight.webp',maou:'assets/boss/boss_maou.webp'};
+// 追加装備と小物：ファイル名は「種類_番号_id」。届いていない画像は読み込みに失敗して、仮表示になる
+for(const kind of['roll','stand']){
+ ['lance','stick','sword','hammer','broom'].forEach(id=>{const n=WEAPONS.findIndex(x=>x.id===id);ART[kind].weapon[id]=ART[kind].weapon[id]||`assets/weapon/${kind}_weapon_${String(n).padStart(2,'0')}_${id}.webp`});
+ ['maid','hero'].forEach(id=>{const n=ARMORS.findIndex(x=>x.id===id);ART[kind].armor[id]=`assets/armor/${kind}_armor_${String(n).padStart(2,'0')}_${id}.webp`});
+ ART[kind].acc={};ACCS.forEach((a,n)=>{if(n)ART[kind].acc[a.id]=`assets/acc/${kind}_acc_${String(n).padStart(2,'0')}_${a.id}.webp`});
+}
+// 小物の仮表示（イラストが届くまで）：頭の位置（中心x・頭頂y・頭の幅/100）に簡単な絵を描く
+const HEAD={stand:{x:345,y:58,s:1.9,ey:192,ex:36},roll:{x:165,y:28,s:1.4,ey:130,ex:29}};
+function drawAccFallback(g,id,kind){
+ const h=HEAD[kind],s=h.s;g.save();g.lineJoin=g.lineCap='round';g.strokeStyle=INK;g.lineWidth=2.2*s;
+ const P=(f,x,y)=>{g.fillStyle=f;g.fill();g.stroke()};
+ if(id==='ribbon'){g.translate(h.x+8*s,h.y+2*s);for(const d of[-1,1]){g.beginPath();g.moveTo(0,0);g.quadraticCurveTo(d*22*s,-18*s,d*26*s,-2*s);g.quadraticCurveTo(d*22*s,12*s,0,0);P('#ff5c8a')}
+  g.beginPath();g.arc(0,0,5*s,0,7);P('#ff8fb8')}
+ else if(id==='crown'){g.translate(h.x,h.y-2*s);g.beginPath();g.moveTo(-16*s,4*s);g.lineTo(-18*s,-14*s);g.lineTo(-8*s,-5*s);g.lineTo(0,-18*s);g.lineTo(8*s,-5*s);g.lineTo(18*s,-14*s);g.lineTo(16*s,4*s);g.closePath();P('#ffd23f');
+  g.beginPath();g.arc(0,-3*s,3*s,0,7);P('#6fd36a')}
+ else if(id==='flower'){for(let i=0;i<7;i++){const a=Math.PI*(1.12+i*.126),x=h.x+Math.cos(a)*44*s,y=h.y+38*s+Math.sin(a)*40*s;
+  g.beginPath();g.arc(x,y,6*s,0,7);P(['#ff8fb8','#fff','#ffd23f'][i%3]);g.beginPath();g.arc(x,y,2*s,0,7);g.fillStyle='#ffb02e';g.fill()}}
+ else if(id==='glasses'){g.lineWidth=3*s;g.strokeStyle='#6b4a2a';g.fillStyle='#ffffff33';
+  for(const d of[-1,1]){g.beginPath();g.arc(h.x+d*h.ex,h.ey,13*s,0,7);g.fill();g.stroke()}g.beginPath();g.moveTo(h.x-h.ex+13*s,h.ey);g.lineTo(h.x+h.ex-13*s,h.ey);g.stroke()}
+ else if(id==='catears'){for(const d of[-1,1]){g.beginPath();g.moveTo(h.x+d*20*s,h.y+12*s);g.lineTo(h.x+d*38*s,h.y-16*s);g.lineTo(h.x+d*44*s,h.y+20*s);g.closePath();P('#f6d36b');
+  g.beginPath();g.moveTo(h.x+d*27*s,h.y+12*s);g.lineTo(h.x+d*37*s,h.y-6*s);g.lineTo(h.x+d*40*s,h.y+14*s);g.closePath();g.fillStyle='#ff9fbf';g.fill()}}
+ else if(id==='horns'){for(const d of[-1,1]){g.beginPath();g.moveTo(h.x+d*22*s,h.y+16*s);g.quadraticCurveTo(h.x+d*30*s,h.y-14*s,h.x+d*48*s,h.y-22*s);g.quadraticCurveTo(h.x+d*36*s,h.y,h.x+d*34*s,h.y+20*s);g.closePath();P('#5a3d6e')}}
+ g.restore();
+}
 const IMG={};
 // 当たったときに白く光らせるための、白いシルエット（ボスごとに1回だけ作る）
 const WHITE={};
 function whiteOf(key,img){if(!WHITE[key]){const[c,g]=cv2d(img.width,img.height);g.drawImage(img,0,0);g.globalCompositeOperation='source-in';g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);WHITE[key]=c}return WHITE[key]}
 function loadArt(){const list=[];(function walk(o){for(const k in o){const v=o[k];if(typeof v==='string')list.push(v);else if(typeof v==='object')walk(v)}})(ART);
- return Promise.all(list.map(src=>new Promise(res=>{const i=new Image();i.onload=()=>{IMG[src]=i;res()};i.onerror=()=>res();i.src=src})))}
+ return Promise.all(list.filter(src=>HAVE.has(src)).map(src=>new Promise(res=>{const i=new Image();i.onload=()=>{IMG[src]=i;res()};i.onerror=()=>res();i.src=src})))}
 function cv2d(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return[c,c.getContext('2d')]}
 function tinted(mask,col,w,h){const[c,g]=cv2d(w,h);g.drawImage(mask,0,0,w,h);g.globalCompositeOperation='multiply';g.fillStyle=col;g.fillRect(0,0,w,h);g.globalCompositeOperation='destination-in';g.drawImage(mask,0,0,w,h);return c}
 function buildSet(kind){
@@ -31,15 +55,17 @@ function buildSet(kind){
  const[ca,ga]=cv2d(w,h);const ai=IMG[A.armor[ar.id]];
  if(ai)ga.drawImage(ai,0,0,w,h);else if(ar.tint&&IMG[A.mask])ga.drawImage(tinted(IMG[A.mask],ar.tint,w,h),0,0);
  const[cw,gw]=cv2d(w,h);const wi=IMG[A.weapon[wp.id]];
- if(wi)gw.drawImage(wi,0,0,w,h);else if(kind==='roll'&&wp.id!=='branch'){const[t,tg]=mk();drawWeapon(tg,wp.id);gw.drawImage(t,0,0,w,h)}
- const[cc,gc]=cv2d(w,h);gc.drawImage(cb,0,0);gc.drawImage(ca,0,0);gc.drawImage(cw,0,0);
+ if(wi)gw.drawImage(wi,0,0,w,h);else if(wp.id!=='branch'){const[t,tg]=mk();drawWeapon(tg,wp.id);
+  if(kind==='roll')gw.drawImage(t,0,0,w,h);else{gw.save();gw.translate(512,318);gw.rotate(-.55);gw.drawImage(t,-70*1.25,-190*1.25,320,320);gw.restore()}} // 立ち絵の仮表示：右手に持たせる
+ const[cx,gx]=cv2d(w,h);if(sv.acc&&sv.acc!=='none'){const xi=IMG[A.acc[sv.acc]];if(xi)gx.drawImage(xi,0,0,w,h);else drawAccFallback(gx,sv.acc,kind)}
+ const[cc,gc]=cv2d(w,h);gc.drawImage(cb,0,0);gc.drawImage(ca,0,0);gc.drawImage(cx,0,0);gc.drawImage(cw,0,0);
  let live=null;
  if(kind==='stand'&&IMG[A.notails]&&IMG[A.tailL]&&IMG[A.tailR]){
   // 動く立ち絵：毛束（後ろ）→ ツインテールなしの素体＋防具（体）→ まばたき → 武器 の順に重ねる
   const[cbd,gbd]=cv2d(w,h);gbd.drawImage(IMG[A.notails],0,0,w,h);gbd.drawImage(ca,0,0);
-  live={body:cbd,weapon:cw,tailL:IMG[A.tailL],tailR:IMG[A.tailR],half:IMG[A.blinkHalf]||null,closed:IMG[A.blinkClosed]||null};
+  live={body:cbd,acc:cx,weapon:cw,tailL:IMG[A.tailL],tailR:IMG[A.tailR],half:IMG[A.blinkHalf]||null,closed:IMG[A.blinkClosed]||null};
  }
- return{base:cb,armor:ca,weapon:cw,comp:cc,live};
+ return{base:cb,armor:ca,acc:cx,weapon:cw,comp:cc,live};
 }
 let standCache=null,standLive=null;
 // ===== 拠点の立ち絵を動かす：ツインテールの揺れ（ばね）とまばたき =====
@@ -67,14 +93,14 @@ function drawStand(now,dt){
  g.drawImage(L_.body,0,0);
  if(eye==='h'&&L_.half)g.drawImage(L_.half,0,0,c.width,c.height);
  if(eye==='c'&&L_.closed)g.drawImage(L_.closed,0,0,c.width,c.height);
- g.drawImage(L_.weapon,0,0);
+ g.drawImage(L_.acc,0,0);g.drawImage(L_.weapon,0,0);
 }
 const L={base:[],armor:null,weapon:null};let cache=[];
 function compose(){
  const roll=buildSet('roll'),stand=buildSet('stand');
  if(stand){standCache=stand.comp;standLive=stand.live;const c=$('#standCv'),g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);g.drawImage(standCache,0,0)}
  if(roll){
-  const n=ART.roll.size,faces=ART.roll.faces.map(f=>IMG[f]).map(f=>{if(!f)return roll.comp;const[c,g]=cv2d(n,n);g.drawImage(f,0,0,n,n);g.drawImage(roll.armor,0,0);g.drawImage(roll.weapon,0,0);return c});
+  const n=ART.roll.size,faces=ART.roll.faces.map(f=>IMG[f]).map(f=>{if(!f)return roll.comp;const[c,g]=cv2d(n,n);g.drawImage(f,0,0,n,n);g.drawImage(roll.armor,0,0);g.drawImage(roll.acc,0,0);g.drawImage(roll.weapon,0,0);return c});
   L.base=[roll.base,roll.base,roll.base];L.armor=roll.armor;L.weapon=roll.weapon;cache=[roll.comp,...faces];
   for(const[id,img]of[['tBase',L.base[0]],['tArmor',L.armor],['tWeapon',L.weapon],['tComp',cache[0]]]){
    const c=$('#'+id),g=c.getContext('2d');g.clearRect(0,0,128,128);g.drawImage(img,0,0,128,128)}

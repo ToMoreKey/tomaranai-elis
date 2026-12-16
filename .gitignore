@@ -3,3 +3,4 @@ __pycache__/
 .tmp_test_*.html
 _site/
 tools/antigravity_kit/output/
+tools/content_kit/refs/

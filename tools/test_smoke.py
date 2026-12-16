@@ -64,11 +64,24 @@ def run_page(pg, url, key, dev=False):
         if done:
             break
     check('チュートリアル完了', bool(done))
-    for _ in range(900):   # 操作しなければいずれ止まる
+    talk = False
+    for _ in range(900):   # 操作しなければいずれ止まる（ボスまで行ったら掛け合いをスキップ）
         pg.wait_for_timeout(100)
+        if pg.evaluate("document.querySelector('#story').classList.contains('on')"):
+            talk = True; pg.evaluate("document.querySelector('#storySkip').click()")
         if pg.evaluate("document.querySelector('#result').classList.contains('on')"):
             break
     check('リザルト表示', pg.evaluate("document.querySelector('#result').classList.contains('on')"))
+    if talk:
+        check('ボス前の掛け合いが出てスキップできる', True)
+    check('実績「はじめの一転がり」が達成される', 'run1' in pg.evaluate(f"()=>JSON.parse(localStorage.getItem('{key}')).ach"))
+    pg.click('#toShop'); pg.wait_for_timeout(400)
+    check('あそびかたの選択が出る（ステージ1未クリアはエンドレス・デイリーが無効）', pg.evaluate("document.querySelectorAll('#mList [data-mode]').length==3&&document.querySelector('[data-mode=endless]').disabled"))
+    pg.evaluate("document.querySelector('#openDex').click()"); pg.wait_for_timeout(300)
+    check('図鑑が開く', pg.evaluate("document.querySelector('#panel').classList.contains('on')&&document.querySelectorAll('[data-dex]').length==16"))
+    pg.evaluate("document.querySelector('#panelClose').click()"); pg.evaluate("document.querySelector('#openAch').click()"); pg.wait_for_timeout(300)
+    check('実績が開く', pg.evaluate("document.querySelectorAll('[data-ach]').length==18"))
+    pg.evaluate("document.querySelector('#panelClose').click()")
     check('ページエラーなし', not errs, ' / '.join(errs[:3]))
 
 

@@ -10,7 +10,8 @@ art_src/ の命名規則（拡張子は .png / .jpg どちらでも可）
     roll_base             転がりの素体。すべての転がりの基準
     stand_armor_NN_xxx    素体に防具を着せた全身画像  → assets/armor/stand_armor_NN_xxx.webp（差分だけ）
     stand_weapon_NN_xxx   素体に武器を持たせた全身画像 → assets/weapon/stand_weapon_NN_xxx.webp（差分だけ）
-    roll_armor_NN_xxx / roll_weapon_NN_xxx  転がりの同上
+    stand_acc_NN_xxx      素体に小物（頭の飾りなど）をつけた全身画像 → assets/acc/stand_acc_NN_xxx.webp（差分だけ）
+    roll_armor_NN_xxx / roll_weapon_NN_xxx / roll_acc_NN_xxx  転がりの同上
     roll_face_mid / roll_face_fast         転がりの表情差分（全体をそのまま使う）
 
 切り抜き枠は固定（CROP_*）。枠を変えると、ゲーム側の FIT_ART（転がりの体の中心と半径）も測り直しが必要。
@@ -127,6 +128,8 @@ def main():
                 saver(up(diff_layer(ref, full, int(3000 * k * k), open_k=7 if small else 3, hole_max=1500 if small else None)), os.path.join(OUT, 'armor', nm + '.webp'))
             elif re.match(kind + r'_weapon_', nm):
                 saver(up(diff_layer(ref, full, int(1500 * k * k), drop_navy=(kind == 'roll'), open_k=7 if small else 3, hole_max=1500 if small else None)), os.path.join(OUT, 'weapon', nm + '.webp'))
+            elif re.match(kind + r'_acc_', nm):
+                saver(up(diff_layer(ref, full, int(400 * k * k), open_k=5 if small else 3, hole_max=1500 if small else None)), os.path.join(OUT, 'acc', nm + '.webp'))
             elif kind == 'roll' and re.match(r'roll_face_', nm):
                 saver(up(full), os.path.join(OUT, 'elis', nm + '.webp'))
             elif kind == 'stand' and re.match(r'stand_face_', nm):

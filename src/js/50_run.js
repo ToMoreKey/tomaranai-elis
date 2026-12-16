@@ -2,17 +2,21 @@
 let state='shop',R=null,S=null,D=null,ST=STAGES[(sv.stage||1)-1]||STAGES[0];
 const rnd=(a,b)=>a+Math.random()*(b-a);
 function newRun(){
- ST=STAGES[sv.stage-1]||STAGES[0];S=stats();D=derive(S);compose();
+ const mode=sv.cleared>=1?sv.mode:'stage',dd=mode==='daily'?dailyToday():null;
+ ST=mode==='endless'?STAGES[0]:dd?STAGES[dd.stage-1]:(STAGES[sv.stage-1]||STAGES[0]);S=stats();D=derive(S);compose();
  const cx=W/2;
- const tut=!sv.tut&&ST.id===1;
- R={tut:tut?{step:0,t:0,moved:0,spawned:0}:null,v:0,dist:0,hp:S.hp,hpMax:S.hp,coins:0,kills:0,combo:0,inv:0,ex:cx,tx:cx,rot:0,objs:[],parts:[],texts:[],next:340,cheer:rnd(2,4),t:0,intro:1.1,trail:[],flash:0,end:0,scroll:0,maxCombo:0,boss:null,windT:0,clear:0};
+ const tut=mode==='stage'&&!sv.tut&&ST.id===1;
+ R={mode,daily:dd,mod:dd?dd.mod.id:'',d0:0,seg:0,hits:0,winds:0,bossT:0,coinP:.28,foeHp:1,tut:tut?{step:0,t:0,moved:0,spawned:0}:null,v:0,dist:0,hp:S.hp,hpMax:S.hp,coins:0,kills:0,combo:0,inv:0,ex:cx,tx:cx,rot:0,objs:[],parts:[],texts:[],next:340,cheer:rnd(2,4),t:0,intro:1.1,trail:[],flash:0,end:0,scroll:0,maxCombo:0,boss:null,windT:0,clear:0};
+ // デイリーの「しばり」とエンドレスの補正
+ if(dd){D.mult*=dd.mod.coin;if(R.mod==='glass')R.hp=R.hpMax=1;if(R.mod==='turbo'){D.top*=1.3;D.acc*=1.6}if(R.mod==='rain')R.coinP=.55;if(R.mod==='tough')R.foeHp=1.5}
+ if(mode==='endless')D.mult*=ENDLESS.coin;
  state='run';$('#shop').classList.remove('on');$('#result').classList.remove('on');
  audioInit();rollStart();SE.trip();
 }
 function spawnRow(){
  if(R.boss){spawnBossRow();return}
  // m：敵の硬さ用（ステージ補正込み）／ml：密度用（そのステージ内の進み具合だけ）
- const n=5,lw=(road.r-road.l)/n,ml=R.dist/40,m=ml+(ST.id-1)*250;
+ const n=5,lw=(road.r-road.l)/n,ml=(R.dist-R.d0)/40,m=ml+(ST.id-1)*250;
  const gap=t=>Math.max(150,R.v*t); // 次の列までの距離＝今の速さ×秒数（速いほど間隔も広がる）
  const lanes=[...Array(n).keys()].sort(()=>Math.random()-.5);
  const lx=i=>road.l+(i+.5)*lw;
@@ -27,7 +31,7 @@ function spawnRow(){
   if(r2<.24){const dir=Math.random()<.5?1:-1,cnt=2+(Math.random()<.3?1:0),sp=rnd(80,115)*W/390;
    for(let j=0;j<cnt;j++)R.objs.push({k:'cow',x:(dir>0?-40:W+40)-dir*j*ES*.95,y:-50,r:ES*.32,vx2:dir*sp,dir});
    R.next+=gap(1.1);return}}
- if(Math.random()<.28){const i=lanes[0];for(let k=0;k<5;k++)R.objs.push({k:'coin',x:lx(i),y:-30-k*36*U,r:ES*.14});
+ if(Math.random()<R.coinP){const i=lanes[0];for(let k=0;k<5;k++)R.objs.push({k:'coin',x:lx(i),y:-30-k*36*U,r:ES*.14});
   if(Math.random()<.5)R.objs.push(mkObj(Math.random()<.5?'rock':'slime',lx(lanes[1]),-60));
  }else{
   const cap=ST.id<=2?2:3,cnt=Math.min(cap,1+(Math.random()<Math.min(.5,.12+ml/900)?1:0)+(ST.id>=3&&Math.random()<Math.min(.2,ml/2500)?1:0));
@@ -38,13 +42,14 @@ function spawnRow(){
  R.next+=gap(rnd(.6,.85)*Math.max(.82,1-ml/3500));
 }
 function mkObj(k,x,y){
- const m=R.dist/40+(ST.id-1)*250,o={k,x,y,r:ES*.3};
+ const m=(R.dist-R.d0)/40+(ST.id-1)*250,o={k,x,y,r:ES*.3};
  if(k==='slime'){o.hp=o.max=7+m*.03;o.gold=2}
  if(k==='imp'){o.hp=o.max=9+m*.035;o.gold=3}
  if(k==='guard'){o.hp=o.max=(12+m*.045)*(1-D.charm);o.gold=5;o.vx3=(Math.random()<.5?-1:1)*rnd(40,80)*W/390}
  if(k==='fire'){o.vx3=(Math.random()<.5?-1:1)*rnd(60,110)*W/390;o.r=ES*.24}
  if(k==='stall'){o.r=ES*.42}
  if(k==='hard'){o.hp=o.max=(18+m*.06)*(1-D.charm);o.gold=6;o.r=ES*.34}
+ if(o.hp){o.hp*=R.foeHp;o.max=o.hp}
  return o;
 }
 function obsKind(){const t={1:['rock','crate'],2:['rock','crate'],3:['rock','rock'],4:['stall','crate'],5:['fire','rock']}[ST.id];return t[Math.random()<.5?0:1]}

@@ -19,6 +19,8 @@ function noise(dur,vol=.3,freq=800,delay=0){
 function vib(p){if(!sv.opt.vib)return;try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
 const SE={
  ui:()=>tone(880,.05,'square',.07),
+ pico:()=>{tone(1600,.05,'square',.1,1.4);tone(2100,.06,'square',.08,0,.04)},
+ ach:()=>{tone(1047,.1,'triangle',.12);tone(1319,.1,'triangle',.12,0,.09);tone(1568,.22,'triangle',.12,0,.18)},
  buy:()=>{tone(784,.08,'square',.11);tone(1175,.16,'square',.11,0,.07)},
  trip:()=>{tone(700,.09,'square',.13,.5);noise(.18,.35,900,.07);vib(30)},
  coin:()=>{tone(988,.06,'square',.08);tone(1319,.1,'square',.08,0,.05)},
