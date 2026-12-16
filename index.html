@@ -700,6 +700,7 @@ function mkObj(k,x,y){
 function obsKind(){const t={1:['rock','crate'],2:['rock','crate'],3:['rock','rock'],4:['stall','crate'],5:['fire','rock']}[ST.id];return t[Math.random()<.5?0:1]}
 function foeKind(){return ST.id===4?(Math.random()<.5?'guard':'slime'):ST.id===5?'imp':'slime'}
 function spawnBossRow(){
+ if(R.boss.ph==='enter'){R.next+=120;return} // 登場演出の間は何も流さない
  const n=5,lw=(road.r-road.l)/n,lx=i=>road.l+(i+.5)*lw,i=Math.floor(Math.random()*n);
  if(R.hp<R.hpMax&&R.dist>=R.healAt){R.objs.push({k:'heart',x:lx(i),y:-40,r:ES*.2});R.healAt=R.dist+rnd(6000,9000)}
  else if(Math.random()<.5)for(let k=0;k<4;k++)R.objs.push({k:'coin',x:lx(i),y:-30-k*36*U,r:ES*.14});
@@ -711,7 +712,9 @@ function spawnBossRow(){
 function startBoss(){
  const b=BOSSES[ST.boss];
  R.boss=Object.assign({},b,{kind:ST.boss,x:W/2,y:-W*.3,r:W*b.r,max:b.hp,ph:'enter',t:0,tx:W/2,sq:0,st:1});
- R.objs=R.objs.filter(o=>o.y>EY||(o.y>H*.35&&!HAZ.has(o.k))); // ボス戦では障害物を残さない（攻撃だけに集中）
+ // 登場演出の間は道をきれいにする：エリスより前にあるものは全部消す（ボス戦では障害物を出さない）
+ for(const o of R.objs)if(o.y<EY-ER&&!o.fly&&o.y>0)burst(o.x,o.y,'#fff',4,120);
+ R.objs=R.objs.filter(o=>o.y>=EY-ER||o.fly);
  R.bossT0=R.t;dexSeen('boss_'+ST.boss);
  txt(W/2,H*.42,b.name+' 出現！','#ff5c8a',30);SE.boss();if(b.line)txt(W/2,H*.5,'「'+b.line+'」','#fff',20);
 }

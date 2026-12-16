@@ -2,7 +2,9 @@
 function startBoss(){
  const b=BOSSES[ST.boss];
  R.boss=Object.assign({},b,{kind:ST.boss,x:W/2,y:-W*.3,r:W*b.r,max:b.hp,ph:'enter',t:0,tx:W/2,sq:0,st:1});
- R.objs=R.objs.filter(o=>o.y>EY||(o.y>H*.35&&!HAZ.has(o.k))); // ボス戦では障害物を残さない（攻撃だけに集中）
+ // 登場演出の間は道をきれいにする：エリスより前にあるものは全部消す（ボス戦では障害物を出さない）
+ for(const o of R.objs)if(o.y<EY-ER&&!o.fly&&o.y>0)burst(o.x,o.y,'#fff',4,120);
+ R.objs=R.objs.filter(o=>o.y>=EY-ER||o.fly);
  R.bossT0=R.t;dexSeen('boss_'+ST.boss);
  txt(W/2,H*.42,b.name+' 出現！','#ff5c8a',30);SE.boss();if(b.line)txt(W/2,H*.5,'「'+b.line+'」','#fff',20);
 }

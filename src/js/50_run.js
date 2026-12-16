@@ -68,6 +68,7 @@ function mkObj(k,x,y){
 function obsKind(){const t={1:['rock','crate'],2:['rock','crate'],3:['rock','rock'],4:['stall','crate'],5:['fire','rock']}[ST.id];return t[Math.random()<.5?0:1]}
 function foeKind(){return ST.id===4?(Math.random()<.5?'guard':'slime'):ST.id===5?'imp':'slime'}
 function spawnBossRow(){
+ if(R.boss.ph==='enter'){R.next+=120;return} // 登場演出の間は何も流さない
  const n=5,lw=(road.r-road.l)/n,lx=i=>road.l+(i+.5)*lw,i=Math.floor(Math.random()*n);
  if(R.hp<R.hpMax&&R.dist>=R.healAt){R.objs.push({k:'heart',x:lx(i),y:-40,r:ES*.2});R.healAt=R.dist+rnd(6000,9000)}
  else if(Math.random()<.5)for(let k=0;k<4;k++)R.objs.push({k:'coin',x:lx(i),y:-30-k*36*U,r:ES*.14});
