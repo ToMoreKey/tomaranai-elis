@@ -357,6 +357,9 @@ const ART={
    spike:'assets/armor/roll_armor_03_spike.webp',plush:'assets/armor/roll_armor_04_plush.webp'},
   weapon:{branch:'assets/weapon/roll_weapon_00_branch.webp',pointy:'assets/weapon/roll_weapon_01_pointy.webp'}},
  stand:{w:586,h:1000,base:'assets/elis/stand_base.webp',mask:'assets/elis/stand_inner_mask.webp',
+  // 拠点で動かすための素材：ツインテールなしの素体、左右の毛束（リボンの宝石を軸に揺らす）、まばたき（半目・閉じ目）
+  notails:'assets/elis/stand_base_notails.webp',tailL:'assets/elis/stand_tail_l.webp',tailR:'assets/elis/stand_tail_r.webp',
+  blinkHalf:'assets/elis/stand_face_half.webp',blinkClosed:'assets/elis/stand_face_closed.webp',
   armor:{traveler:'assets/armor/stand_armor_00_traveler.webp',raincoat:'assets/armor/stand_armor_01_raincoat.webp',dress:'assets/armor/stand_armor_02_dress.webp',
    spike:'assets/armor/stand_armor_03_spike.webp',plush:'assets/armor/stand_armor_04_plush.webp'},
   weapon:{branch:'assets/weapon/stand_weapon_00_branch.webp',pointy:'assets/weapon/stand_weapon_01_pointy.webp',lance:'assets/weapon/stand_weapon_02_lance.webp',
@@ -375,13 +378,46 @@ function buildSet(kind){
  const[cw,gw]=cv2d(w,h);const wi=IMG[A.weapon[wp.id]];
  if(wi)gw.drawImage(wi,0,0,w,h);else if(kind==='roll'&&wp.id!=='branch'){const[t,tg]=mk();drawWeapon(tg,wp.id);gw.drawImage(t,0,0,w,h)}
  const[cc,gc]=cv2d(w,h);gc.drawImage(cb,0,0);gc.drawImage(ca,0,0);gc.drawImage(cw,0,0);
- return{base:cb,armor:ca,weapon:cw,comp:cc};
+ let live=null;
+ if(kind==='stand'&&IMG[A.notails]&&IMG[A.tailL]&&IMG[A.tailR]){
+  // 動く立ち絵：毛束（後ろ）→ ツインテールなしの素体＋防具（体）→ まばたき → 武器 の順に重ねる
+  const[cbd,gbd]=cv2d(w,h);gbd.drawImage(IMG[A.notails],0,0,w,h);gbd.drawImage(ca,0,0);
+  live={body:cbd,weapon:cw,tailL:IMG[A.tailL],tailR:IMG[A.tailR],half:IMG[A.blinkHalf]||null,closed:IMG[A.blinkClosed]||null};
+ }
+ return{base:cb,armor:ca,weapon:cw,comp:cc,live};
 }
-let standCache=null;
+let standCache=null,standLive=null;
+// ===== 拠点の立ち絵を動かす：ツインテールの揺れ（ばね）とまばたき =====
+const TAIL_PIVOT={l:[275.2,133.7],r:[427.3,122.1]};   // tools/art/make_layers.py が出力する、リボンの宝石の位置
+const TAIL={l:{a:0,v:0},r:{a:0,v:0}};
+const BLINK={next:0,seq:[],t0:0};
+// 跳ねる・回るときに毛束を揺らす（dir：1＝外へ開く、-1＝内へ）
+function tailKick(pow,dir=1){TAIL.l.v-=pow*dir;TAIL.r.v+=pow*dir}
+function tailSpin(pow){TAIL.l.v+=pow;TAIL.r.v+=pow}
+function drawStand(now,dt){
+ const L_=standLive;if(!L_)return;
+ const c=$('#standCv'),g=c.getContext('2d'),t=now/1000;
+ // ばね：ゆったりした揺れを目標に、蹴られた勢いが減衰しながら戻る（角度は度）
+ for(const[k,s]of[['l',TAIL.l],['r',TAIL.r]]){
+  const target=Math.sin(t*1.25+(k==='l'?0:1.1))*1.6*(k==='l'?-1:1);
+  const acc=-40*(s.a-target)-5.5*s.v;s.v+=acc*dt;s.a+=s.v*dt;s.a=Math.max(-12,Math.min(12,s.a));
+ }
+ // まばたき：3〜5秒おき。半目→閉じ目→半目（ときどき2回）
+ if(!BLINK.seq.length&&now>BLINK.next){BLINK.t0=now;BLINK.seq=Math.random()<.2?['h','c','h',0,'h','c','h']:['h','c','h'];BLINK.next=now+2500+Math.random()*2500}
+ let eye=null;if(BLINK.seq.length){const i=Math.floor((now-BLINK.t0)/55);if(i>=BLINK.seq.length)BLINK.seq=[];else eye=BLINK.seq[i]}
+ g.clearRect(0,0,c.width,c.height);
+ for(const[k,img]of[['l',L_.tailL],['r',L_.tailR]]){
+  const[px,py]=TAIL_PIVOT[k];g.save();g.translate(px,py);g.rotate(TAIL[k].a*Math.PI/180);g.translate(-px,-py);g.drawImage(img,0,0,c.width,c.height);g.restore();
+ }
+ g.drawImage(L_.body,0,0);
+ if(eye==='h'&&L_.half)g.drawImage(L_.half,0,0,c.width,c.height);
+ if(eye==='c'&&L_.closed)g.drawImage(L_.closed,0,0,c.width,c.height);
+ g.drawImage(L_.weapon,0,0);
+}
 const L={base:[],armor:null,weapon:null};let cache=[];
 function compose(){
  const roll=buildSet('roll'),stand=buildSet('stand');
- if(stand){standCache=stand.comp;const c=$('#standCv'),g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);g.drawImage(standCache,0,0)}
+ if(stand){standCache=stand.comp;standLive=stand.live;const c=$('#standCv'),g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);g.drawImage(standCache,0,0)}
  if(roll){
   const n=ART.roll.size,faces=ART.roll.faces.map(f=>IMG[f]).map(f=>{if(!f)return roll.comp;const[c,g]=cv2d(n,n);g.drawImage(f,0,0,n,n);g.drawImage(roll.armor,0,0);g.drawImage(roll.weapon,0,0);return c});
   L.base=[roll.base,roll.base,roll.base];L.armor=roll.armor;L.weapon=roll.weapon;cache=[roll.comp,...faces];
@@ -875,7 +911,7 @@ function renderShop(){
  $('#wList').innerHTML=WEAPONS.map(x=>chip(x,'w')).join('');
  $('#aList').innerHTML=ARMORS.map(x=>chip(x,'a')).join('');
 }
-function openShop(){state='shop';compose();renderShop();$('#result').classList.remove('on');$('#shop').classList.add('on');$('#shop').scrollTop=0;setTimeout(()=>{elisMove('hop');elisSay(pick(SAY.back))},350)}
+function openShop(){state='shop';compose();renderShop();$('#result').classList.remove('on');$('#shop').classList.add('on');$('#shop').scrollTop=0;setTimeout(()=>{elisMove('hop');tailKick(70);elisSay(pick(SAY.back))},350)}
 // ===== 拠点の立ち絵：待機の揺れ（CSS）・タッチで跳ねてしゃべる・着替えでくるっと回る・ときどきひとりごと =====
 const SAY={
  tap:['いってきまーす！','転がるのは得意だよ！','止まれないんだってば〜','つんつんしないで〜！','魔王なんて、わたしがやっつけるもん！','つまずかないように……って、無理か'],
@@ -886,7 +922,7 @@ const pick=a=>a[Math.floor(Math.random()*a.length)];
 let sayT=0,lastTouch=0;
 function elisSay(t){const b=$('#elisSay');b.textContent=t;b.classList.add('on');clearTimeout(sayT);sayT=setTimeout(()=>b.classList.remove('on'),2400)}
 function elisMove(cls){const c=$('#standCv');c.classList.remove('hop','spin');void c.offsetWidth;c.classList.add(cls);c.addEventListener('animationend',()=>c.classList.remove(cls),{once:true})}
-$('#standCv').addEventListener('click',()=>{audioInit();lastTouch=Date.now();elisMove('hop');elisSay(pick(SAY.tap));tone(660,.08,'square',.08,1.5)});
+$('#standCv').addEventListener('click',()=>{audioInit();lastTouch=Date.now();elisMove('hop');tailKick(70);elisSay(pick(SAY.tap));tone(660,.08,'square',.08,1.5)});
 setInterval(()=>{if(state==='shop'&&$('#shop').classList.contains('on')&&Date.now()-lastTouch>8000&&Math.random()<.35)elisSay(pick(SAY.idle))},6000);
 $('#shop').addEventListener('click',e=>{
  const u=e.target.closest('[data-up]'),q=e.target.closest('[data-eq]'),st=e.target.closest('[data-st]');
@@ -897,7 +933,7 @@ $('#shop').addEventListener('click',e=>{
  if(u){const k=u.dataset.up,c=upCost(sv.L[k]);if(sv.coins>=c){sv.coins-=c;sv.L[k]++;save();renderShop();SE.buy()}}
  if(q){const[kind,id]=q.dataset.eq.split(':'),it=(kind==='w'?WEAPONS:ARMORS).find(x=>x.id===id);
   if(!sv.own.includes(id)){if(sv.coins<it.cost)return;sv.coins-=it.cost;sv.own.push(id)}
-  sv[kind]=id;save();compose();renderShop();SE.ui();lastTouch=Date.now();elisMove('spin');elisSay(pick(SAY.equip))}
+  sv[kind]=id;save();compose();renderShop();SE.ui();lastTouch=Date.now();elisMove('spin');tailSpin(120);elisSay(pick(SAY.equip))}
 });
 $('#reset').addEventListener('click',()=>{sv=JSON.parse(JSON.stringify(DEF));save();compose();renderShop()});
 let opReady=false,opAfter=null,opIdx=0,opTyping=null,opPages=[];
@@ -953,7 +989,7 @@ function loop(now){
   if(R.cut){R.cut.t+=dt;if(R.cut.t>R.cut.dur)R.cut=null}
   step(R.cut?dt*.3:dt)}
  render();
- if(state==='shop')drawPreview(now);
+ if(state==='shop'){drawPreview(now);drawStand(now,dt)}
  requestAnimationFrame(loop);
 }
 compose();renderShop();

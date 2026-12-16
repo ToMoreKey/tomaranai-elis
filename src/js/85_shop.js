@@ -14,7 +14,7 @@ function renderShop(){
  $('#wList').innerHTML=WEAPONS.map(x=>chip(x,'w')).join('');
  $('#aList').innerHTML=ARMORS.map(x=>chip(x,'a')).join('');
 }
-function openShop(){state='shop';compose();renderShop();$('#result').classList.remove('on');$('#shop').classList.add('on');$('#shop').scrollTop=0;setTimeout(()=>{elisMove('hop');elisSay(pick(SAY.back))},350)}
+function openShop(){state='shop';compose();renderShop();$('#result').classList.remove('on');$('#shop').classList.add('on');$('#shop').scrollTop=0;setTimeout(()=>{elisMove('hop');tailKick(70);elisSay(pick(SAY.back))},350)}
 // ===== 拠点の立ち絵：待機の揺れ（CSS）・タッチで跳ねてしゃべる・着替えでくるっと回る・ときどきひとりごと =====
 const SAY={
  tap:['いってきまーす！','転がるのは得意だよ！','止まれないんだってば〜','つんつんしないで〜！','魔王なんて、わたしがやっつけるもん！','つまずかないように……って、無理か'],
@@ -25,7 +25,7 @@ const pick=a=>a[Math.floor(Math.random()*a.length)];
 let sayT=0,lastTouch=0;
 function elisSay(t){const b=$('#elisSay');b.textContent=t;b.classList.add('on');clearTimeout(sayT);sayT=setTimeout(()=>b.classList.remove('on'),2400)}
 function elisMove(cls){const c=$('#standCv');c.classList.remove('hop','spin');void c.offsetWidth;c.classList.add(cls);c.addEventListener('animationend',()=>c.classList.remove(cls),{once:true})}
-$('#standCv').addEventListener('click',()=>{audioInit();lastTouch=Date.now();elisMove('hop');elisSay(pick(SAY.tap));tone(660,.08,'square',.08,1.5)});
+$('#standCv').addEventListener('click',()=>{audioInit();lastTouch=Date.now();elisMove('hop');tailKick(70);elisSay(pick(SAY.tap));tone(660,.08,'square',.08,1.5)});
 setInterval(()=>{if(state==='shop'&&$('#shop').classList.contains('on')&&Date.now()-lastTouch>8000&&Math.random()<.35)elisSay(pick(SAY.idle))},6000);
 $('#shop').addEventListener('click',e=>{
  const u=e.target.closest('[data-up]'),q=e.target.closest('[data-eq]'),st=e.target.closest('[data-st]');
@@ -36,7 +36,7 @@ $('#shop').addEventListener('click',e=>{
  if(u){const k=u.dataset.up,c=upCost(sv.L[k]);if(sv.coins>=c){sv.coins-=c;sv.L[k]++;save();renderShop();SE.buy()}}
  if(q){const[kind,id]=q.dataset.eq.split(':'),it=(kind==='w'?WEAPONS:ARMORS).find(x=>x.id===id);
   if(!sv.own.includes(id)){if(sv.coins<it.cost)return;sv.coins-=it.cost;sv.own.push(id)}
-  sv[kind]=id;save();compose();renderShop();SE.ui();lastTouch=Date.now();elisMove('spin');elisSay(pick(SAY.equip))}
+  sv[kind]=id;save();compose();renderShop();SE.ui();lastTouch=Date.now();elisMove('spin');tailSpin(120);elisSay(pick(SAY.equip))}
 });
 $('#reset').addEventListener('click',()=>{sv=JSON.parse(JSON.stringify(DEF));save();compose();renderShop()});
 let opReady=false,opAfter=null,opIdx=0,opTyping=null,opPages=[];

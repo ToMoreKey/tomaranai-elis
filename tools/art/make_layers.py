@@ -127,8 +127,45 @@ def main():
                 saver(up(diff_layer(ref, full, int(3000 * k * k), open_k=7 if small else 3, hole_max=1500 if small else None)), os.path.join(OUT, 'armor', nm + '.webp'))
             elif re.match(kind + r'_weapon_', nm):
                 saver(up(diff_layer(ref, full, int(1500 * k * k), drop_navy=(kind == 'roll'), open_k=7 if small else 3, hole_max=1500 if small else None)), os.path.join(OUT, 'weapon', nm + '.webp'))
-            elif re.match(kind + r'_face_', nm):
+            elif kind == 'roll' and re.match(r'roll_face_', nm):
                 saver(up(full), os.path.join(OUT, 'elis', nm + '.webp'))
+            elif kind == 'stand' and re.match(r'stand_face_', nm):
+                # まばたき：目のまわりの差分だけを、上に重ねるパッチとして取り出す
+                lay = up(diff_layer(ref, full, int(200 * k * k), open_k=5 if small else 3))
+                lay[int(lay.shape[0] * 0.3):, :, 3] = 0          # 顔より下の差分（ノイズ）は捨てる
+                saver(lay, os.path.join(OUT, 'elis', nm + '.webp'))
+            elif nm == 'stand_base_notails':
+                # ツインテール：揺らすために、毛束だけを左右別のレイヤーにする
+                saver(up(full), os.path.join(OUT, 'elis', 'stand_base_notails.webp'))
+                nt = np.array(Image.fromarray(full.astype(np.uint8), 'RGBA').resize((base.shape[1], base.shape[0]), Image.LANCZOS)) if small else full
+                tails = diff_layer(nt, base, 3000)               # 素体にあって、毛束なし画像にない部分＝毛束
+                # 髪の色（金〜オレンジ）とその輪郭線だけを残す。描き直されたリボン・宝石・指が混ざらないように
+                hsv = cv2.cvtColor(np.ascontiguousarray(base[..., :3]), cv2.COLOR_RGB2HSV)
+                hair = ((hsv[..., 0] >= 8) & (hsv[..., 0] <= 35) & (hsv[..., 1] > 35) & (hsv[..., 2] > 110)).astype(np.uint8)
+                hair = cv2.morphologyEx(hair, cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8))
+                hair = cv2.dilate(hair, np.ones((5, 5), np.uint8))
+                n_, lab_, st_, _ = cv2.connectedComponentsWithStats(hair)
+                big = np.zeros_like(hair)
+                for i in range(1, n_):
+                    if st_[i, 4] > 20000: big[lab_ == i] = 1
+                tails[..., 3] = np.where(big > 0, tails[..., 3], 0)
+                # 毛束は素体より後ろに描く（手や顔が手前になり、混ざった指の線などは隠れる）
+                # 揺れの軸：リボンの宝石（青）の位置
+                gem = (hsv[..., 0] > 85) & (hsv[..., 0] < 115) & (hsv[..., 1] > 80) & (hsv[..., 2] > 120)
+                cx = base.shape[1] // 2
+                for side, sl in (('l', slice(0, cx)), ('r', slice(cx, None))):
+                    t = tails.copy(); mask = np.zeros(t.shape[:2], bool); mask[:, sl] = True; t[~mask, 3] = 0
+                    saver(t, os.path.join(OUT, 'elis', f'stand_tail_{side}.webp'))
+                    # 左右それぞれ、いちばん大きな塊（毛束本体）だけを残す
+                    am = (t[..., 3] > 20).astype(np.uint8)
+                    n2, l2, s2, _ = cv2.connectedComponentsWithStats(cv2.dilate(am, np.ones((7, 7), np.uint8)))
+                    if n2 > 1:
+                        keep_i = 1 + int(np.argmax(s2[1:, 4])); t[l2 != keep_i, 3] = 0
+                    saver(t, os.path.join(OUT, 'elis', f'stand_tail_{side}.webp'))
+                    g_ = gem.copy(); g_[~mask] = False; g_[int(base.shape[0] * 0.2):, :] = False
+                    gy, gx = np.where(g_)
+                    x0, y0, x1, y1 = CROP_STAND; sc = STAND_H / (y1 - y0)
+                    print(f'TAIL_PIVOT_{side} 出力座標', round((gx.mean() - x0) * sc, 1), round((gy.mean() - y0) * sc, 1))
             else:
                 print('skip (命名規則外):', nm); continue
             made.append(nm)

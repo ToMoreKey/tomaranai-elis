@@ -7,7 +7,7 @@ function loop(now){
   if(R.cut){R.cut.t+=dt;if(R.cut.t>R.cut.dur)R.cut=null}
   step(R.cut?dt*.3:dt)}
  render();
- if(state==='shop')drawPreview(now);
+ if(state==='shop'){drawPreview(now);drawStand(now,dt)}
  requestAnimationFrame(loop);
 }
 compose();renderShop();
