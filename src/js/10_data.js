@@ -23,7 +23,7 @@ const BOSSES={
  golem:{name:'岩ゴーレム',hp:230,guard:0,minV:480,r:.22,idle:1.6,cushion:0,gold:200,shotK:'rock',line:'ゴゴゴ…'},
  knight:{name:'誤解した騎士団長',hp:330,guard:26,r:.18,idle:1.2,cushion:0,gold:300,shotK:'spear',line:'止まれ、曲者め！'},
  maou:{name:'魔王',hp:520,guard:38,r:.22,idle:1.1,cushion:0,gold:500,shotK:'orb',line:'よくぞ来た…いや、来すぎだ！'}};
-// オープニング紙芝居（assets/story/ の画像がすべてそろったときだけ、初回の出発前に流す）
+// オープニング紙芝居（初回の出発前に流す。1ページ目の絵があれば流し、絵が未着のページは飛ばす）
 const STORY=[
  {img:'assets/story/op_01.webp',who:'',text:'はじまりのまち。今日は、勇者エリスが旅立つ日。',dx:'0',dy:'4%'},
  {img:'assets/story/op_02.webp',who:'エリス',text:'見て見て、このピカピカの装備！ 魔王なんて、わたしがやっつけちゃうんだから！',dx:'-3%',dy:'0'},

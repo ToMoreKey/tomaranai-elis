@@ -12,7 +12,7 @@
   - op_03・op_04（壊れる瞬間）：**`art_src/design_ref.png`** と **`docs/opening_ref_elis.png`** の両方
   - op_05・op_06（壊れた後）：**`docs/opening_ref_elis.png`**（旅人の服と木の枝）
 - 下のプロンプトを1枚ずつ貼り、`op_01.png` 〜 `op_06.png` の名前で保存する（PNG・JPGどちらでも可）。
-- 受け取った側の作業：`art_src/story/` に置き、`python3 tools/art/make_story.py` で `assets/story/op_01.webp` 〜 に変換する（縦9:16・720×1280）。6枚すべてそろうと、ゲームに紙芝居が出る。
+- 受け取った側の作業：`art_src/story/` に置き、`python3 tools/art/make_story.py` で `assets/story/op_01.webp` 〜 に変換する（縦9:16・720×1280）。1ページ目の絵があれば紙芝居が出る（絵が届いていないページは飛ばす）。
 
 ## 共通の注意
 - 縦長9:16。**文字・吹き出し・ロゴは入れない**（文字はゲームが表示する）。
