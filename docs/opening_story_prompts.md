@@ -56,6 +56,7 @@ Keep her face in the upper three quarters. No text, no speech bubbles, no logos.
 ```
 
 ### op_05 止まらないーーっ！
+（採用版は、下の初版プロンプトでは体が画面の中心になったため、顔を主役にする指定を足して作り直したもの）
 文字：「（エリス）わわわっ!? と、止まらないーーっ！」
 ```
 Japanese anime illustration, vertical 9:16, comedic and full of speed.
