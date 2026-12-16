@@ -32,7 +32,7 @@ def serve():
     return s
 
 
-def run_page(pg, url, key):
+def run_page(pg, url, key, dev=False):
     errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))
     bad = []
@@ -40,6 +40,13 @@ def run_page(pg, url, key):
     pg.goto(url); pg.evaluate('localStorage.clear()'); pg.reload(); pg.wait_for_timeout(1500)
     check('素材の読み込み', not bad, ', '.join(bad))
     check('出発ボタンが有効', pg.is_enabled('#start'))
+    if dev:
+        before = pg.evaluate(f"()=>JSON.parse(localStorage.getItem('{key}')||'{{}}').coins||0")
+        pg.click('#devGold'); pg.wait_for_timeout(200)
+        after = pg.evaluate(f"()=>JSON.parse(localStorage.getItem('{key}')||'{{}}').coins||0")
+        check('テスト版：ゴールド＋10,000ボタン', after - before == 10000, f'{before}→{after}')
+    else:
+        check('本番：ゴールドボタンは出ない', not pg.is_visible('#devGold'))
     pg.click('#start'); pg.wait_for_timeout(800)
     story = pg.evaluate("document.querySelector('#story').classList.contains('on')")
     check('初回はオープニング紙芝居が出る', story)
@@ -77,7 +84,7 @@ def main():
     with sync_playwright() as p:
         b = p.chromium.launch()
         print('--- 本番ビルド'); run_page(b.new_page(viewport={'width': 390, 'height': 780}), base + 'index.html', 'elis-mvp-v1')
-        print('--- テスト版ビルド'); run_page(b.new_page(viewport={'width': 390, 'height': 780}), base + '.tmp_test_dev.html', 'elis-dev-v1')
+        print('--- テスト版ビルド'); run_page(b.new_page(viewport={'width': 390, 'height': 780}), base + '.tmp_test_dev.html', 'elis-dev-v1', dev=True)
         b.close()
     s.shutdown(); os.remove(tmp)
     print('RESULT:', 'OK' if not fails else 'NG ' + ', '.join(fails))

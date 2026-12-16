@@ -51,6 +51,9 @@ function nextPage(){
 function endOpening(){clearInterval(opTyping);opTyping=null;$('#story').classList.remove('on');if(!sv.seenOP){sv.seenOP=1;save()}const f=opAfter;opAfter=null;f&&f()}
 $('#story').addEventListener('click',e=>{if(e.target.closest('#storySkip'))return;audioInit();nextPage()});
 $('#storySkip').addEventListener('click',()=>endOpening());
+// テスト版（セーブのキーが dev のとき）だけ、ゴールドを増やすボタンを出す
+const IS_DEV=KEY.indexOf('dev')>=0;
+if(IS_DEV){const b=$('#devGold');b.hidden=false;b.addEventListener('click',()=>{audioInit();sv.coins+=10000;save();renderShop();SE.buy()})}
 $('#start').addEventListener('click',()=>{audioInit();if(!sv.seenOP&&opReady)playOpening(false,newRun);else newRun()});
 $('#retry').addEventListener('click',newRun);
 $('#toShop').addEventListener('click',openShop);
