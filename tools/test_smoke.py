@@ -35,7 +35,7 @@ def run_page(pg, url, key):
     errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))
     bad = []
-    pg.on('response', lambda r: r.status >= 400 and '/assets/' in r.url and 'movie' not in r.url and bad.append(r.url))
+    pg.on('response', lambda r: r.status >= 400 and '/assets/' in r.url and '/story/' not in r.url and bad.append(r.url))
     pg.goto(url); pg.evaluate('localStorage.clear()'); pg.reload(); pg.wait_for_timeout(1500)
     check('素材の読み込み', not bad, ', '.join(bad))
     check('出発ボタンが有効', pg.is_enabled('#start'))

@@ -27,15 +27,29 @@ $('#shop').addEventListener('click',e=>{
   sv[kind]=id;save();compose();renderShop();SE.ui()}
 });
 $('#reset').addEventListener('click',()=>{sv=JSON.parse(JSON.stringify(DEF));save();compose();renderShop()});
-$('#movieSkip').addEventListener('click',()=>endOpening());
-const OP_SRC='assets/movie/opening.mp4';let opReady=false,opAfter=null;
-{const v=$('#opVideo');v.addEventListener('loadedmetadata',()=>{opReady=true;$('#replayOP').hidden=false});v.addEventListener('error',()=>{opReady=false});v.addEventListener('ended',()=>endOpening());v.src=OP_SRC}
+let opReady=false,opAfter=null,opIdx=0,opTyping=null;
+// 紙芝居の画像を先読みし、全部そろっていれば使えるようにする
+{let n=0;const done=()=>{if(++n===STORY.length){opReady=STORY.every(p=>p.ok);$('#replayOP').hidden=!opReady}};
+ STORY.forEach(p=>{const i=new Image();i.onload=()=>{p.ok=1;done()};i.onerror=done;i.src=p.img})}
 function playOpening(replay,after){
  if(!opReady){after&&after();return}
- opAfter=after||null;const m=$('#movie'),v=$('#opVideo');m.classList.add('on');v.currentTime=0;v.muted=!sv.opt.se;
- v.play().catch(()=>{v.muted=true;v.play().catch(()=>endOpening())});
+ opAfter=after||null;opIdx=-1;$('#story').classList.add('on');nextPage();
 }
-function endOpening(){const v=$('#opVideo');try{v.pause()}catch(e){}$('#movie').classList.remove('on');if(!sv.seenOP){sv.seenOP=1;save()}const f=opAfter;opAfter=null;f&&f()}
+function typeText(t){clearInterval(opTyping);const el=$('#storyTxt');let k=0;el.textContent='';
+ opTyping=setInterval(()=>{k++;el.textContent=t.slice(0,k);if(k>=t.length){clearInterval(opTyping);opTyping=null}},45)}
+function showPage(i){
+ const p=STORY[i],el=$(i%2?'#pgB':'#pgA'),other=$(i%2?'#pgA':'#pgB');
+ el.style.backgroundImage=`url("${p.img}")`;el.style.setProperty('--dx',p.dx||'0');el.style.setProperty('--dy',p.dy||'0');
+ el.classList.remove('on');void el.offsetWidth;el.classList.add('on');other.classList.remove('on');
+ $('#storyWho').textContent=p.who||'';typeText(p.text);tone(520,.06,'triangle',.08);
+}
+function nextPage(){
+ if(opTyping){clearInterval(opTyping);opTyping=null;$('#storyTxt').textContent=STORY[opIdx].text;return} // 文字送り中のタップは全文表示
+ opIdx++;if(opIdx>=STORY.length){endOpening();return}showPage(opIdx);
+}
+function endOpening(){clearInterval(opTyping);opTyping=null;$('#story').classList.remove('on');if(!sv.seenOP){sv.seenOP=1;save()}const f=opAfter;opAfter=null;f&&f()}
+$('#story').addEventListener('click',e=>{if(e.target.closest('#storySkip'))return;audioInit();nextPage()});
+$('#storySkip').addEventListener('click',()=>endOpening());
 $('#start').addEventListener('click',()=>{audioInit();if(!sv.seenOP&&opReady)playOpening(false,newRun);else newRun()});
 $('#retry').addEventListener('click',newRun);
 $('#toShop').addEventListener('click',openShop);

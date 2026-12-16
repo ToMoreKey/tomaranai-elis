@@ -96,11 +96,17 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 </div>
 
 <style>
-#movie{background:#000;justify-content:center;align-items:center;z-index:5}
-#movie video{width:100%;height:100%;object-fit:contain;background:#000}
-#movieSkip{position:absolute;right:12px;top:calc(12px + env(safe-area-inset-top));min-height:44px;padding:0 16px;border-radius:22px;background:#fffc;color:var(--ink);font-weight:800;border:3px solid var(--ink)}
+#story{background:#120c18;z-index:5;overflow:hidden;cursor:pointer;-webkit-user-select:none;user-select:none}
+#story .pg{position:absolute;inset:0;background:#120c18 center/cover no-repeat;opacity:0;transition:opacity .7s}
+#story .pg.on{opacity:1;animation:kb 8s ease-out both}
+@keyframes kb{from{transform:scale(1.14) translate(var(--dx,0),var(--dy,0))}to{transform:scale(1.02) translate(0,0)}}
+#storyCap{position:absolute;left:12px;right:12px;bottom:calc(18px + env(safe-area-inset-bottom));background:#fffdf7f2;border:4px solid var(--ink);border-radius:18px;padding:12px 16px 22px;min-height:96px;font-size:18px;line-height:1.55;font-weight:800;color:var(--ink)}
+#storyCap small{display:block;font-size:13px;color:#ff5c8a;min-height:1em}
+#storyCap .nx{position:absolute;right:14px;bottom:4px;font-size:12px;opacity:.6;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+#storySkip{position:absolute;right:12px;top:calc(12px + env(safe-area-inset-top));z-index:2;min-height:44px;padding:0 16px;border-radius:22px;background:#fffc;color:var(--ink);font-weight:800;border:3px solid var(--ink)}
 </style>
-<div id="movie" class="ov"><video id="opVideo" playsinline preload="metadata"></video><button id="movieSkip">スキップ</button></div>
+<div id="story" class="ov" aria-label="オープニング"><div class="pg" id="pgA"></div><div class="pg" id="pgB"></div><div id="storyCap"><small id="storyWho"></small><span id="storyTxt"></span><span class="nx">▼ タップ</span></div><button id="storySkip">スキップ</button></div>
 
 <style>
 #result{background:#3b2b40cc;justify-content:center;padding:20px}
@@ -164,6 +170,13 @@ const BOSSES={
  golem:{name:'岩ゴーレム',hp:230,guard:0,minV:480,r:.22,idle:1.6,cushion:0,gold:200,shotK:'rock',line:'ゴゴゴ…'},
  knight:{name:'誤解した騎士団長',hp:330,guard:26,r:.18,idle:1.2,cushion:0,gold:300,shotK:'spear',line:'止まれ、曲者め！'},
  maou:{name:'魔王',hp:520,guard:38,r:.22,idle:1.1,cushion:0,gold:500,shotK:'orb',line:'よくぞ来た…いや、来すぎだ！'}};
+// オープニング紙芝居（assets/story/ の画像がすべてそろったときだけ、初回の出発前に流す）
+const STORY=[
+ {img:'assets/story/op_01.webp',who:'',text:'はじまりのまち。今日は、エリスが旅立つ日。',dx:'0',dy:'4%'},
+ {img:'assets/story/op_02.webp',who:'エリス',text:'いってきまーす！ 魔王なんて、わたしがやっつけちゃうんだから！',dx:'-3%',dy:'0'},
+ {img:'assets/story/op_03.webp',who:'エリス',text:'……あっ。',dx:'0',dy:'-3%'},
+ {img:'assets/story/op_04.webp',who:'エリス',text:'わわわっ!? と、止まらないーーっ！',dx:'3%',dy:'2%'},
+ {img:'assets/story/op_05.webp',who:'',text:'世界は、魔王城までずっと下り坂。こうして、止まらない冒険が始まった。',dx:'0',dy:'3%'}];
 const KEY='elis-mvp-v1';
 const DEF={coins:0,L:{atk:0,spd:0,cute:0},own:['branch','traveler'],w:'branch',a:'traveler',best:0,stage:1,cleared:0,tut:0,seenOP:0,opt:{se:1,vib:1}};
 let sv=null;
@@ -863,15 +876,29 @@ $('#shop').addEventListener('click',e=>{
   sv[kind]=id;save();compose();renderShop();SE.ui()}
 });
 $('#reset').addEventListener('click',()=>{sv=JSON.parse(JSON.stringify(DEF));save();compose();renderShop()});
-$('#movieSkip').addEventListener('click',()=>endOpening());
-const OP_SRC='assets/movie/opening.mp4';let opReady=false,opAfter=null;
-{const v=$('#opVideo');v.addEventListener('loadedmetadata',()=>{opReady=true;$('#replayOP').hidden=false});v.addEventListener('error',()=>{opReady=false});v.addEventListener('ended',()=>endOpening());v.src=OP_SRC}
+let opReady=false,opAfter=null,opIdx=0,opTyping=null;
+// 紙芝居の画像を先読みし、全部そろっていれば使えるようにする
+{let n=0;const done=()=>{if(++n===STORY.length){opReady=STORY.every(p=>p.ok);$('#replayOP').hidden=!opReady}};
+ STORY.forEach(p=>{const i=new Image();i.onload=()=>{p.ok=1;done()};i.onerror=done;i.src=p.img})}
 function playOpening(replay,after){
  if(!opReady){after&&after();return}
- opAfter=after||null;const m=$('#movie'),v=$('#opVideo');m.classList.add('on');v.currentTime=0;v.muted=!sv.opt.se;
- v.play().catch(()=>{v.muted=true;v.play().catch(()=>endOpening())});
+ opAfter=after||null;opIdx=-1;$('#story').classList.add('on');nextPage();
 }
-function endOpening(){const v=$('#opVideo');try{v.pause()}catch(e){}$('#movie').classList.remove('on');if(!sv.seenOP){sv.seenOP=1;save()}const f=opAfter;opAfter=null;f&&f()}
+function typeText(t){clearInterval(opTyping);const el=$('#storyTxt');let k=0;el.textContent='';
+ opTyping=setInterval(()=>{k++;el.textContent=t.slice(0,k);if(k>=t.length){clearInterval(opTyping);opTyping=null}},45)}
+function showPage(i){
+ const p=STORY[i],el=$(i%2?'#pgB':'#pgA'),other=$(i%2?'#pgA':'#pgB');
+ el.style.backgroundImage=`url("${p.img}")`;el.style.setProperty('--dx',p.dx||'0');el.style.setProperty('--dy',p.dy||'0');
+ el.classList.remove('on');void el.offsetWidth;el.classList.add('on');other.classList.remove('on');
+ $('#storyWho').textContent=p.who||'';typeText(p.text);tone(520,.06,'triangle',.08);
+}
+function nextPage(){
+ if(opTyping){clearInterval(opTyping);opTyping=null;$('#storyTxt').textContent=STORY[opIdx].text;return} // 文字送り中のタップは全文表示
+ opIdx++;if(opIdx>=STORY.length){endOpening();return}showPage(opIdx);
+}
+function endOpening(){clearInterval(opTyping);opTyping=null;$('#story').classList.remove('on');if(!sv.seenOP){sv.seenOP=1;save()}const f=opAfter;opAfter=null;f&&f()}
+$('#story').addEventListener('click',e=>{if(e.target.closest('#storySkip'))return;audioInit();nextPage()});
+$('#storySkip').addEventListener('click',()=>endOpening());
 $('#start').addEventListener('click',()=>{audioInit();if(!sv.seenOP&&opReady)playOpening(false,newRun);else newRun()});
 $('#retry').addEventListener('click',newRun);
 $('#toShop').addEventListener('click',openShop);
