@@ -172,11 +172,12 @@ const BOSSES={
  maou:{name:'魔王',hp:520,guard:38,r:.22,idle:1.1,cushion:0,gold:500,shotK:'orb',line:'よくぞ来た…いや、来すぎだ！'}};
 // オープニング紙芝居（assets/story/ の画像がすべてそろったときだけ、初回の出発前に流す）
 const STORY=[
- {img:'assets/story/op_01.webp',who:'',text:'はじまりのまち。今日は、エリスが旅立つ日。',dx:'0',dy:'4%'},
- {img:'assets/story/op_02.webp',who:'エリス',text:'いってきまーす！ 魔王なんて、わたしがやっつけちゃうんだから！',dx:'-3%',dy:'0'},
+ {img:'assets/story/op_01.webp',who:'',text:'はじまりのまち。今日は、勇者エリスが旅立つ日。',dx:'0',dy:'4%'},
+ {img:'assets/story/op_02.webp',who:'エリス',text:'見て見て、このピカピカの装備！ 魔王なんて、わたしがやっつけちゃうんだから！',dx:'-3%',dy:'0'},
  {img:'assets/story/op_03.webp',who:'エリス',text:'……あっ。',dx:'0',dy:'-3%'},
- {img:'assets/story/op_04.webp',who:'エリス',text:'わわわっ!? と、止まらないーーっ！',dx:'3%',dy:'2%'},
- {img:'assets/story/op_05.webp',who:'',text:'世界は、魔王城までずっと下り坂。こうして、止まらない冒険が始まった。',dx:'0',dy:'3%'}];
+ {img:'assets/story/op_04.webp',who:'',text:'ガッシャーン！ 自慢の装備は、こなごなに。残ったのは、旅人の服と……木の枝？',dx:'2%',dy:'-2%'},
+ {img:'assets/story/op_05.webp',who:'エリス',text:'わわわっ!? と、止まらないーーっ！',dx:'3%',dy:'2%'},
+ {img:'assets/story/op_06.webp',who:'',text:'世界は、魔王城までずっと下り坂。こうして、止まらない冒険が始まった。',dx:'0',dy:'3%'}];
 const KEY='elis-mvp-v1';
 const DEF={coins:0,L:{atk:0,spd:0,cute:0},own:['branch','traveler'],w:'branch',a:'traveler',best:0,stage:1,cleared:0,tut:0,seenOP:0,opt:{se:1,vib:1}};
 let sv=null;

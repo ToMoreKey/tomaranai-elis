@@ -9,7 +9,7 @@
 ## 構成
 - `index.html` … ゲーム本体（**ビルドで生成される単一ファイル**。直接は編集しない）
 - `assets/` … イラスト素材（透過WebP）。`tools/art/make_layers.py` で `art_src/` から生成する
-  - `elis/` 素体・表情差分・インナーのマスク／`armor/` 防具／`weapon/` 武器／`story/` オープニング紙芝居（5枚そろうと表示）
+  - `elis/` 素体・表情差分・インナーのマスク／`armor/` 防具／`weapon/` 武器／`story/` オープニング紙芝居（6枚そろうと表示）
 - `art_src/` … 生成AIで作った元画像（素材の作り直しに使う原本）。`design_ref.png` がキャラクターデザインの正
 - `src/` … `index.html` の元になるソース
   - `index.template.html` … HTMLとCSSの骨組み（`{{JS}}` の位置にJSが結合される）
@@ -25,7 +25,7 @@
 ## ドキュメント
 - `docs/spec.md` … **仕様書（開発の正本。他のAI・メンバーもこれを参照）**
 - `docs/art_pipeline.md` … イラスト素材の作り方（着せ替えレイヤー）
-- `docs/opening_story_prompts.md` … オープニング紙芝居の絵（5枚）をGeminiで作るためのプロンプト
+- `docs/opening_story_prompts.md` … オープニング紙芝居の絵（6枚）をGeminiで作るためのプロンプト
 - `docs/dev_notes_balance.md` … バランス調整メモ（BOTの比較結果）
 - `docs/deploy_setup.md` … 公開の仕組み（本番とテスト版）と最初の設定
 - 方針: 設計や仕様を決めたら `docs/` にMarkdownで保存してコミットする

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """オープニング紙芝居の絵を、ゲーム用（縦9:16・720×1280のWebP）に変換する。
 
-  art_src/story/op_01.png 〜 op_05.png（.jpg も可） → assets/story/op_01.webp 〜
+  art_src/story/op_01.png 〜 op_06.png（.jpg も可） → assets/story/op_01.webp 〜
   python3 tools/art/make_story.py
 
 縦横比が9:16でない絵は、中央を基準に9:16へ切り詰める（左右または上下が少し切れる）。
