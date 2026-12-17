@@ -118,7 +118,21 @@ def eyes_only(path):
     Image.fromarray(im, 'RGBA').save(path, quality=88, method=4)
 
 
-def drop_thin(path):
+def clear_lenses(path):
+    """メガネのレンズの内側を透明にする。内側には描き直された目が入っていて、
+    まばたきや表情の差し替えの上に古い目が残ってしまうため。左右のレンズは、枠の範囲を半分に分けて求める"""
+    im = np.array(Image.open(path).convert('RGBA'))
+    ys, xs = np.nonzero(im[:, :, 3] > 40)
+    x0, x1, y0, y1 = xs.min(), xs.max(), ys.min(), ys.max()
+    cx, cy, hw, hh = (x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 4, (y1 - y0) / 2
+    m = np.zeros(im.shape[:2], np.uint8)
+    for lx in (x0 + hw, x1 - hw):
+        cv2.ellipse(m, (int(lx), int(cy)), (int(hw * .7), int(hh * .7)), 0, 0, 360, 255, -1)
+    im[m > 0, 3] = 0
+    Image.fromarray(im, 'RGBA').save(path, quality=88, method=4)
+
+
+def drop_thin(path, thin_any=False, top=None, rel=None, hairish=False):
     """完成した差分から、細い線だけのかけら（生成AIの描き直しで出る素体の輪郭のずれ）を消す。
     3×3で1回削ってほぼ消える小さなかけら＝線とみなす。武器の本体や太い部品は残る"""
     im = np.array(Image.open(path).convert('RGBA'))
@@ -128,8 +142,36 @@ def drop_thin(path):
     for i in range(1, n):
         area = st[i, 4]
         core = int(er[lab == i].sum())
-        if area < 400 and core < area * 0.2:
+        if (area < 400 or thin_any) and core < area * 0.2:
             im[lab == i, 3] = 0
+    if top is not None:          # 小物：頭のあたりより下は捨てる
+        im[int(im.shape[0] * top):, :, 3] = 0
+    if rel is not None:          # 小物：太い部分（本体）から離れた細い線（髪の輪郭のずれ）を捨てる
+        m = (im[:, :, 3] > 8).astype(np.uint8)
+        core = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
+        if core.sum() < m.sum() * 0.2:   # メガネのように細い小物は、弱めに
+            core = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+        near = cv2.dilate(core, np.ones((9, 9), np.uint8))
+        im[near == 0, 3] = 0
+    if rel is not None:          # 小物：いちばん大きい部品の rel 倍より小さいかけら（髪の描き直しのずれ）は捨てる
+        m = (im[:, :, 3] > 8).astype(np.uint8)
+        n, lab, st, _ = cv2.connectedComponentsWithStats(m, 8)
+        if n > 1:
+            big = st[1:, 4].max()
+            for i in range(1, n):
+                if st[i, 4] < big * rel:
+                    im[lab == i, 3] = 0
+    if hairish:                  # 防具：髪の色の小さなかけら（髪の描き直しのずれ）は捨てる
+        m = (im[:, :, 3] > 8).astype(np.uint8)
+        hsv = cv2.cvtColor(np.ascontiguousarray(im[:, :, :3]), cv2.COLOR_RGB2HSV)
+        n, lab, st, _ = cv2.connectedComponentsWithStats(m, 8)
+        for i in range(1, n):
+            if st[i, 4] > 3000:
+                continue
+            sel = lab == i
+            h, s_, v = hsv[..., 0][sel].mean(), hsv[..., 1][sel].mean(), hsv[..., 2][sel].mean()
+            if 8 <= h <= 32 and s_ > 60 and v > 150:
+                im[sel, 3] = 0
     Image.fromarray(im, 'RGBA').save(path, quality=88, method=4)
 
 
@@ -155,12 +197,21 @@ def main():
             k = full.shape[1] / base.shape[1]
             up = lambda a: np.array(Image.fromarray(a.astype(np.uint8), 'RGBA').resize((base.shape[1], base.shape[0]), Image.LANCZOS)) if small else a
             if re.match(kind + r'_armor_', nm):
-                saver(up(diff_layer(ref, full, int(3000 * k * k), open_k=7 if small else 3, hole_max=1500 if small else None)), os.path.join(OUT, 'armor', nm + '.webp'))
+                lay = diff_layer(ref, full, int(3000 * k * k), open_k=7 if small else 3, hole_max=1500 if small else None)
+                # 服は素体の紺のインナーを覆うので、インナーの範囲は全部レイヤーに入れる（黒い服など、紺との差が小さい色が抜けないように）
+                inner = (shade_mask(ref)[..., 3] > 0).astype(np.uint8)
+                inner = cv2.morphologyEx(inner, cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8))
+                lay[..., 3] = np.maximum(lay[..., 3], np.minimum(cv2.GaussianBlur(inner * 255, (5, 5), 0), full[..., 3]))
+                saver(up(lay), os.path.join(OUT, 'armor', nm + '.webp'))
+                drop_thin(os.path.join(OUT, 'armor', nm + '.webp'), thin_any=True, hairish=True)
             elif re.match(kind + r'_weapon_', nm):
                 saver(up(diff_layer(ref, full, int(1500 * k * k), drop_navy=(kind == 'roll'), open_k=7 if small else 3, hole_max=1500 if small else None)), os.path.join(OUT, 'weapon', nm + '.webp'))
                 drop_thin(os.path.join(OUT, 'weapon', nm + '.webp'))
             elif re.match(kind + r'_acc_', nm):
-                saver(up(diff_layer(ref, full, int(400 * k * k), open_k=5 if small else 3, hole_max=1500 if small else None)), os.path.join(OUT, 'acc', nm + '.webp'))
+                saver(up(diff_layer(ref, full, int(150 * k * k), open_k=3, hole_max=1500 if small else None)), os.path.join(OUT, 'acc', nm + '.webp'))
+                drop_thin(os.path.join(OUT, 'acc', nm + '.webp'), thin_any=True, top=.3 if kind == 'stand' else .5, rel=.3)
+                if 'glasses' in nm:
+                    clear_lenses(os.path.join(OUT, 'acc', nm + '.webp'))
             elif kind == 'roll' and re.match(r'roll_face_', nm):
                 saver(up(full), os.path.join(OUT, 'elis', nm + '.webp'))
             elif kind == 'stand' and re.match(r'stand_face_', nm):
