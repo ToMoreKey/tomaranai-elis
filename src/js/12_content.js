@@ -102,5 +102,3 @@ const finalScore=()=>Math.round(curScore()*(R.hits===0&&R.dist/40>=50?1.5:1));
 // ランク：スコア÷基準（ステージのボスまでの距離×10。エンドレスは4000）
 const RANKS=[['S',7,'#ff5c8a'],['A',4,'#ffb02e'],['B',2,'#4fa3e0'],['C',0,'#8a8a99']];
 const rankOf=(score,mode,st)=>{const base=mode==='endless'?4000:st.bossAt*10;return RANKS.find(r=>score>=base*r[1])};
-// ぴったりストップ：止まった場所の倍率（崖に近いほど高い）。ランクが高いほど×3の帯が広い
-const STOP_ZONE3={S:.15,A:.11,B:.08,C:.06};

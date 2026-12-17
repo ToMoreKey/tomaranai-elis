@@ -40,14 +40,14 @@ function finish(){
  const bonusG=g,sBonus=Math.floor(score/200);
  const settle=mult=>{
   const run=Math.round(g0*mult),total=run+sBonus+bonusG;sv.coins+=total;
-  const head=[mult>1?`ぴったりストップ ×${mult}　${g0} → ${run} G`:`ぴったりストップ ×1　${run} G`,`スコアボーナス（${score.toLocaleString()}÷200）　+${sBonus} G`];
+  const head=[`ふみつけ大ジャンプ ×${mult}　${g0} → ${run} G`,`スコアボーナス（${score.toLocaleString()}÷200）　+${sBonus} G`];
   for(const a of checkAch())extra.push(`実績「${a.name}」　+${a.gold} G${a.acc?'・小物「'+ACCS.find(x=>x.id===a.acc).name+'」':''}`);
   save();
   $('#rScore').innerHTML=`<b>${score.toLocaleString()}</b> pt　<span class="rk" style="background:${rank[2]}">${rank[0]}</span>${nbs?'<em>スコア自己ベスト！</em>':''}`;
   $('#rDist').textContent=m;$('#rKill').textContent=R.kills;$('#rCoin').textContent=total;$('#rBest').textContent=R.mode==='endless'?sv.endBest:sv.best;
   extra.unshift(...head);finishShow(extra);
  };
- const mini=()=>{if(g0>0)playMini({m,g:g0,rank},settle);else settle(1)};
+ const mini=()=>{if(g0>0)playMini({m,g:g0,rank,kills:R.kills},settle);else settle(1)};
  if(pages.length)playStory(pages,mini);else mini();
 }
 function finishShow(extra){
