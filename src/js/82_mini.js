@@ -1,105 +1,125 @@
-// ===== ミニゲーム「ふみつけ大ジャンプ」=====
-// ランが終わると、坂のふもとのジャンプ台から空へ。吹き飛ばした敵たちが空を舞っていて、それを踏み台にもっと遠くへ。
-// タップで急降下（ヒップドロップならぬ丸まりドロップ）。敵を上から踏むと大きく跳ねる。急降下中に踏むと「ふみつけ！」でさらに高く。
-// 飛んだ距離でゴールドの倍率が決まる（200mで×1.5、400mで×2、800mで×3まで）。着地しても、エリスは止まらず転がっていく。
+// ===== ミニゲーム「つみあげ大ジャンプ」=====
+// ランが終わると、吹き飛ばした敵たちが空から降ってきて、ジャンプ台の上に高く積み重なる。
+// エリスはその山を一体ずつ踏んで駆け上がる。踏む瞬間にタップすると勢いがたまる（ナイス／グッド／ミス）。
+// てっぺんから「ビューン！」と飛んでいき、飛んだ距離でゴールドの倍率が決まる。着地しても、エリスは止まらず転がっていく。
 let MG=null;
-const JUMP={g:1500,dive:1100,bounce:820,stomp:1020,launch:{S:1080,A:980,B:900,C:820},mPerPx:.1,cap:3,maxFoes:40};
-// 空中の動き（本番と、敵の置き場所の計算で共通）
-function jumpPhys(o,dt){o.vy+=(o.dive?JUMP.g*2.2:JUMP.g)*U*dt;if(o.dive)o.vy=Math.max(o.vy,JUMP.dive*U);o.x+=o.vx*dt;o.y+=o.vy*dt}
-function jumpHit(o,f){const dx=f.x-o.x,dy=f.y-o.y,rr=f.r+ER;return o.vy>0&&dy>-f.r*.5&&dx*dx+dy*dy<rr*rr}
-function jumpBounce(o){o.vy=-(o.dive?JUMP.stomp:JUMP.bounce)*U;o.vx+=12*U;o.dive=false}
+const JUMP={
+ perfect:.065,good:.14,                       // タップの判定の幅（秒、踏む瞬間からのずれ）
+ gain:{perfect:22,good:12,miss:4},            // 1体ごとにたまる距離（m）
+ rank:{S:1.35,A:1.2,B:1.1,C:1},               // スコアのランクで飛距離が伸びる
+ base:30,speed:60,                            // 何もしなくても飛ぶ距離＋転がった距離で増える分（900mで最大）
+ maxFoes:40,pxPerM:10,cap:3};
 const jumpMult=m=>Math.min(JUMP.cap,Math.round((1+m/400)*10)/10);
 function playMini(info,done){
- const g=H*.8;                                  // 地面の高さ（画面座標）
- const vx=(300+260*Math.min(1,info.m/900))*U;    // 横の速さ：転がった距離で速くなる
- const vy=-JUMP.launch[info.rank[0]]*U;          // 踏み切り：スコアのランクで強くなる
- // 空を舞う敵：吹き飛ばした数だけ（最大40）。前へ一定の間隔で、高さはばらばら
+ const g=H*.82,s=ES*.62,tx=W*.4,n=Math.min(JUMP.maxFoes,info.kills||0);
  const kinds={1:['slime'],2:['slime'],3:['slime','hard'],4:['guard','slime'],5:['imp']}[ST.id]||['slime'];
- // 置き方：一体ずつ、エリスの動きを先に計算して置く。4体に3体は「放物線の頂点のあたりで急降下すると踏める」場所、
- // 残りは「何もしなくても踏める」場所。置くたびに同じ動き・当たり判定で踏んだあとの状態を計算し、次の敵をその先に置く。
- // 押すタイミングの幅は約0.3秒。少しずれても、踏み続ければ最後まで届く
- const foes=[],n=Math.min(JUMP.maxFoes,info.kills||0),sdt=1/120;
- let S0={x:W*.3,y:g-ER,vx,vy,dive:false};
- for(let i=0;i<n;i++){
-  const P=Object.assign({},S0),dv=Math.random()<.75;let k=0,D=null,f;
-  if(dv){const vt=rnd(-100,250)*U;while(P.vy<vt&&k++<3000)jumpPhys(P,sdt);P.dive=true;D=Object.assign({},P);
-   const ty=Math.max(P.y+70*U,g-rnd(150,300)*U);while(P.y<ty&&P.y<g-ER-40*U&&k++<6000)jumpPhys(P,sdt);
-   f={x:P.x+P.vx*.03,y:P.y+ES*.25}}
-  else{const ty=g-rnd(170,320)*U;while(!(P.vy>0&&(P.y>=ty||P.y>=g-ER-40*U))&&k++<3000)jumpPhys(P,sdt);f={x:P.x,y:P.y+ES*.25}}
-  Object.assign(f,{k:kinds[i%kinds.length],r:ES*.34,ph:Math.random()*6,hit:0});
-  const Q=Object.assign({},D||S0);let hit=false;k=0;
-  while(!(Q.vy>0&&Q.y>=g-ER)&&k++<6000){jumpPhys(Q,sdt);if(jumpHit(Q,f)){jumpBounce(Q);hit=true;break}}
-  if(!hit){Object.assign(Q,P);Q.dive=false;jumpBounce(Q)}
-  foes.push(f);S0=Q}
- MG={t:0,x:W*.3,y:g-ER,vx,vy,x0:W*.3,g,foes,dive:false,land:false,end:0,rot:0,info,done,combo:0,best:0,pops:[],msg:'',mult:1,cam:0,camY:0};
+ // 積み上がる敵（下から順に）。降ってくる時刻は、数によらず約1.3秒で積み終わる
+ const foes=[];for(let i=0;i<n;i++)foes.push({k:kinds[i%kinds.length],x:tx+rnd(-6,6)*U,y:g-s*(i+.5),r:s*.55,drop:.25+1.05*i/Math.max(1,n),j:null,sq:0});
+ // 駆け上がるリズム：最初はゆっくり、だんだん速く
+ const T0=2.3,hops=[];let t=T0;for(let i=0;i<n;i++){t+=Math.max(.2,.42-i*.012);hops.push(t)}
+ const top=n?hops[n-1]:T0;
+ MG={ph:'stack',t:0,g,s,tx,foes,hops,top,info,done,pow:JUMP.base+JUMP.speed*Math.min(1,info.m/900),cnt:{perfect:0,good:0,miss:0},
+  pops:[],ex:-ER*2,ey:g-ER,rot:0,camX:0,camY:0,fly:null,end:0,mult:1,msg:'',flash:0};
  state='mini';SE.step();
 }
-const miniM=()=>Math.max(0,Math.round((MG.x-MG.x0)*JUMP.mPerPx/U));
-function stepMini(dt){ // 1/120秒ずつに分けて動かす（速い急降下で敵をすり抜けないように。置き場所の計算とも同じ刻み）
- const n=Math.ceil(dt*120);for(let i=0;i<n&&MG;i++)stepMini1(dt/n);
+const miniFlyM=()=>Math.round(MG.pow*JUMP.rank[MG.info.rank[0]]);
+function judgeHop(i,kind){
+ const M=MG,f=M.foes[i];if(!f||f.j)return;f.j=kind;M.cnt[kind]++;M.pow+=JUMP.gain[kind];f.sq=1;
+ const c={perfect:'#ff5c8a',good:'#ffd23f',miss:'#b8b8c8'}[kind],s={perfect:'ナイス！',good:'グッド',miss:'ミス'}[kind];
+ M.pops.push({x:f.x+M.s*1.1,y:f.y,t:1,s,c});
+ const up=Math.pow(2,Math.min(24,i)/12);  // 上に行くほど音が高くなる
+ if(kind!=='miss'){tone(440*up,.07,'square',.08);if(kind==='perfect'){tone(880*up,.06,'triangle',.06,0,.04);vib(12)}}
+ else tone(220,.06,'triangle',.05);
 }
-function stepMini1(dt){
- const M=MG;M.t+=dt;
- if(M.t<1.1){M.rot+=dt*8;return}                // ジャンプ台へ転がっていく間（説明を読ませる）
- if(!M.land){
-  jumpPhys(M,dt);M.rot+=M.vx*dt/(ER*1.1);
-  for(const f of M.foes){if(f.hit)continue;
-   if(jumpHit(M,f)){        // 上から踏んだ
-    f.hit=1;f.vx=rnd(-60,160)*U;f.vy=-rnd(200,380)*U;M.combo++;M.best=Math.max(M.best,M.combo);
-    const st=M.dive;jumpBounce(M);
-    M.pops.push({x:f.x,y:f.y-f.r,t:1,s:st?`ふみつけ！ ×${M.combo}`:`ジャンプ！ ×${M.combo}`,c:st?'#ff5c8a':'#ffd23f'});
-    burst(f.x,f.y,'#fff',8,180);tone(st?880:660,.1,'square',.1,1.5);vib(st?25:12)}}
-  if(M.y>=M.g-ER){M.y=M.g-ER;M.land=true;M.vy=-260*U;M.landM=miniM();M.mult=jumpMult(M.landM);
-   M.msg=`${M.landM} m　×${M.mult}`;(M.mult>=2?SE.clear:SE.step)();if(M.mult>=3)vib([40,40,80]);M.end=2.8}
- }else{ // 着地してもエリスは止まらない：小さく跳ねながら転がっていく
-  M.vy+=JUMP.g*U*dt;M.y+=M.vy*dt;if(M.y>=M.g-ER){M.y=M.g-ER;M.vy=-Math.abs(M.vy)*.45}
-  M.x+=M.vx*dt;M.rot+=M.vx*dt/(ER*1.1);M.end-=dt;
-  if(M.end<=0){const f=M.done,mu=M.mult;MG=null;f(mu)}}
- for(const f of M.foes)if(f.hit){f.vy+=JUMP.g*U*dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.ph+=dt*12}
- for(const p of M.pops){p.t-=dt*.8;p.y-=40*U*dt}M.pops=M.pops.filter(p=>p.t>0);
- // カメラ：エリスを画面の左30%に。上に行きすぎたら上も追う。着地後はエリスが画面の外へ転がっていくように止める
- if(!M.land||M.end>.9)M.cam=M.x-W*.3;   // 着地後もしばらく一緒に転がり、最後はエリスだけ画面の外へ転がっていく
- M.camY=Math.min(0,M.y-H*.28);
+function tapMini(){
+ const M=MG;if(!M||M.ph!=='climb')return;
+ // まだ判定していない、いちばん近い「踏む瞬間」に対して判定する。早すぎるタップは無視（連打しても得しない）
+ let best=-1,bd=9;for(let i=0;i<M.hops.length;i++){if(M.foes[i].j)continue;const d=Math.abs(M.t-M.hops[i]);if(d<bd){bd=d;best=i}if(M.hops[i]>M.t+JUMP.good)break}
+ if(best<0||bd>JUMP.good)return;
+ judgeHop(best,bd<=JUMP.perfect?'perfect':'good');
 }
-function diveMini(){const M=MG;if(!M||M.t<1.1||M.land||M.dive)return;M.dive=true;tone(420,.08,'triangle',.08,.6)}
-cv.addEventListener('pointerdown',()=>{if(state==='mini')diveMini()});
-addEventListener('keydown',e=>{if(state==='mini'&&(e.key===' '||e.key==='Enter'))diveMini()});
+function stepMini(dt){
+ const M=MG;M.t+=dt;M.flash=Math.max(0,M.flash-dt);
+ for(const f of M.foes)f.sq=Math.max(0,f.sq-dt*5);
+ for(const p of M.pops){p.t-=dt*.9;p.y-=50*U*dt}M.pops=M.pops.filter(p=>p.t>0);
+ if(M.ph==='stack'){                 // 敵が降ってきて積み上がる。エリスは山のふもとへ転がってくる
+  const k=Math.min(1,M.t/2.2);M.ex=-ER*2+(M.tx-M.s*1.4+ER*2)*k;M.ey=M.g-ER;M.rot+=dt*10;
+  if(M.t>=2.3)M.ph=M.foes.length?'climb':'launch';
+ }
+ if(M.ph==='climb'){                 // 一体ずつ踏んで駆け上がる
+  for(let i=0;i<M.hops.length;i++)if(!M.foes[i].j&&M.t>M.hops[i]+JUMP.good)judgeHop(i,'miss');
+  let i=M.hops.findIndex(h=>h>M.t);if(i<0)i=M.hops.length;
+  const yOf=j=>j<0?M.g-ER:M.g-M.s*(j+1)-ER*.55,xOf=j=>j<0?M.tx-M.s*1.4:M.tx;
+  if(i<M.hops.length){const t0=i?M.hops[i-1]:2.3,k=(M.t-t0)/(M.hops[i]-t0);
+   M.ex=xOf(i-1)+(xOf(i)-xOf(i-1))*k;M.ey=yOf(i-1)+(yOf(i)-yOf(i-1))*k-Math.sin(k*Math.PI)*M.s*.7;M.rot+=dt*14}
+  else{M.ex=xOf(i-1);M.ey=yOf(i-1)}
+  if(M.t>=M.top+JUMP.good+.05)M.ph='launch';
+ }
+ if(M.ph==='launch'){                // てっぺんから「ビューン！」
+  const m=miniFlyM(),dx=m*JUMP.pxPerM*U,T=1.4+Math.min(2.2,m/350);
+  M.fly={x0:M.ex,y0:M.ey,dx,T,t:0,h:Math.min(H*3,dx*.35+H*.25),m};M.ph='fly';M.flash=.35;
+  tone(330,.5,'sawtooth',.08,3);vib([30,30,60]);M.pops.push({x:M.ex+80*U,y:M.ey-40*U,t:1.4,s:'ビューン！',c:'#fff',big:1});
+ }
+ if(M.ph==='fly'){
+  const F=M.fly;F.t+=dt;const k=Math.min(1,F.t/F.T);
+  M.ex=F.x0+F.dx*k;M.ey=F.y0+(M.g-ER-F.y0)*k-4*F.h*k*(1-k);M.rot+=dt*16;
+  if(k>=1){M.ph='roll';M.ey=M.g-ER;M.mult=jumpMult(F.m);M.msg=`${F.m} m　×${M.mult}`;M.vx=Math.max(220*U,F.dx/F.T*.35);M.vy=-300*U;
+   (M.mult>=2?SE.clear:SE.step)();if(M.mult>=3)vib([40,40,80]);M.end=2.8}
+ }
+ if(M.ph==='roll'){                  // 着地しても止まらない：小さく跳ねながら転がっていく
+  M.vy+=1500*U*dt;M.ey+=M.vy*dt;if(M.ey>=M.g-ER){M.ey=M.g-ER;M.vy=-Math.abs(M.vy)*.45}
+  M.ex+=M.vx*dt;M.rot+=M.vx*dt/(ER*1.1);M.end-=dt;
+  if(M.end<=0){const f=M.done,mu=M.mult;MG=null;f(mu);return}
+ }
+ // カメラ：登る間は上へ、飛ぶ間はエリスを左寄りに。着地後は最後だけ止めて、エリスが画面の外へ転がっていく
+ if(M.ph==='stack'||M.ph==='climb'){M.camX=0;M.camY=Math.min(0,M.ey-H*.55)}
+ else if(M.ph==='fly'||M.end>.9){M.camX=M.ex-W*.35;M.camY=Math.min(0,M.ey-H*.45)}
+}
+cv.addEventListener('pointerdown',()=>{if(state==='mini')tapMini()});
+addEventListener('keydown',e=>{if(state==='mini'&&(e.key===' '||e.key==='Enter'))tapMini()});
 function drawMini(){
  const M=MG,bg=ST.bg,cx=W/2;
- const sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#8fd3ff');sky.addColorStop(1,bg[0]);ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+ const sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#7cc6ff');sky.addColorStop(1,bg[0]);ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
  const out=(s,x,y,al='center',c='#fff')=>{ctx.textAlign=al;ctx.textBaseline='middle';ctx.lineJoin='round';ctx.lineWidth=5;ctx.strokeStyle=INK;ctx.strokeText(s,x,y);ctx.fillStyle=c;ctx.fillText(s,x,y)};
- ctx.save();ctx.translate(0,-M.camY);
- // 遠くの丘（ゆっくり流れる）
- ctx.fillStyle='#ffffff55';for(let i=-1;i<6;i++){const x=((i*170-M.cam*.25)%(170*6)+170*6)%(170*6)-170;ctx.beginPath();ctx.ellipse(x,M.g,120,70,0,Math.PI,0);ctx.fill()}
- ctx.translate(-M.cam,0);
+ // 雲（高さと速さが分かるように、カメラより少しゆっくり動く）
+ ctx.fillStyle='#ffffff88';for(let i=0;i<9;i++){const x=((i*157-M.camX*.85)%(W+200)+W+200)%(W+200)-100,y=((i*263-M.camY*.5)%(H+200)+H+200)%(H+200)-100;
+  ctx.beginPath();ctx.ellipse(x,y,46,16,0,0,7);ctx.ellipse(x+24,y-8,28,14,0,0,7);ctx.fill()}
+ ctx.save();ctx.translate(-M.camX,-M.camY);
  // 地面・距離の旗（倍率の目安）
- ctx.fillStyle=bg[2];ctx.fillRect(M.cam-10,M.g,W+20,H);ctx.fillStyle=bg[1];ctx.fillRect(M.cam-10,M.g,W+20,8);
+ ctx.fillStyle=bg[2];ctx.fillRect(M.camX-10,M.g,W+20,H*4);ctx.fillStyle=bg[1];ctx.fillRect(M.camX-10,M.g,W+20,8);
  ctx.font='800 14px "M PLUS Rounded 1c",sans-serif';
- for(const mm of[100,200,300,400,500,600,800]){const x=M.x0+mm*U/JUMP.mPerPx;if(x<M.cam-40||x>M.cam+W+40)continue;
+ for(let mm=100;mm<=1200;mm+=100){const x=M.tx+mm*JUMP.pxPerM*U;if(x<M.camX-40||x>M.camX+W+40)continue;
   ctx.strokeStyle=INK;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x,M.g);ctx.lineTo(x,M.g-46*U);ctx.stroke();
   const mu=jumpMult(mm),c=mu>=3?'#ff5c8a':mu>=2?'#ffb02e':'#ffe27a';ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(x,M.g-46*U);ctx.lineTo(x+26*U,M.g-38*U);ctx.lineTo(x,M.g-30*U);ctx.closePath();ctx.fill();ctx.stroke();
   out(mm+'m',x,M.g+18,'center','#fff');out('×'+mu,x,M.g+36,'center',c)}
- // ジャンプ台
- ctx.fillStyle='#9b6a3c';ctx.strokeStyle=INK;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(M.x0-140*U,M.g);ctx.lineTo(M.x0+10*U,M.g);ctx.lineTo(M.x0+10*U,M.g-30*U);ctx.closePath();ctx.fill();ctx.stroke();
- // 空を舞う敵
- for(const f of M.foes){if(f.x<M.cam-60||f.x>M.cam+W+60)continue;ctx.save();
-  if(f.hit){ctx.translate(f.x,f.y);ctx.rotate(f.ph);ctx.translate(-f.x,-f.y)}else ctx.translate(0,Math.sin(M.t*3+f.ph)*4*U);
-  try{drawObj({k:f.k,x:f.x,y:f.y,r:f.r,hp:1,max:1,dir:1})}catch(e){}ctx.restore()}
- // エリス（ジャンプ台へ向かう間は台の手前から）
- const F=fit(),ps=ER/F.fr,img=cache[M.dive?2:Math.min(2,M.combo>2?2:1)]||cache[0];
- let ex=M.x,ey=M.y;if(M.t<1.1){const k=M.t/1.1;ex=M.x0-140*U*(1-k);ey=M.g-ER-30*U*k}
- if(img){ctx.save();ctx.translate(ex,ey);ctx.rotate(M.rot);ctx.drawImage(img,-F.fx*ps,-F.fy*ps,ps,ps);ctx.restore()}
- if(M.dive&&!M.land){ctx.strokeStyle='#ffffffaa';ctx.lineWidth=3;for(let i=-1;i<=1;i++){ctx.beginPath();ctx.moveTo(ex+i*ER*.5,ey-ER*1.2);ctx.lineTo(ex+i*ER*.5,ey-ER*2.1);ctx.stroke()}}
- ctx.font='800 20px "M PLUS Rounded 1c",sans-serif';for(const p of M.pops){ctx.globalAlpha=Math.min(1,p.t*2);out(p.s,p.x,p.y,'center',p.c)}ctx.globalAlpha=1;
+ // 積み上がった敵（空から降ってきて、ぽよんと着地）
+ for(let i=0;i<M.foes.length;i++){const f=M.foes[i],tt=M.t-f.drop;if(tt<0)continue;
+  const fall=Math.max(0,1-tt/.25),y=f.y-fall*fall*H*1.2;if(y<M.camY-60||y>M.camY+H+60)continue;
+  ctx.save();ctx.translate(f.x,y);ctx.scale(1+f.sq*.25,1-f.sq*.3);if(f.j==='miss')ctx.globalAlpha=.75;
+  try{drawObj({k:f.k,x:0,y:0,r:f.r,hp:1,max:1,dir:1})}catch(e){}ctx.restore()}
+ // タイミングの輪（次に踏む敵に向かって、踏む瞬間に縮みきる）
+ if(M.ph==='climb'){const i=M.foes.findIndex(f=>!f.j);if(i>=0){const f=M.foes[i],d=M.hops[i]-M.t;if(d<.6&&d>-JUMP.good){
+  const r=f.r*1.15+Math.max(0,d)*M.s*3;ctx.strokeStyle=Math.abs(d)<=JUMP.perfect?'#ff5c8a':'#fff';ctx.lineWidth=4;ctx.beginPath();ctx.arc(f.x,f.y,r,0,7);ctx.stroke()}}}
+ // エリス
+ const F=fit(),ps=ER/F.fr,img=cache[M.ph==='fly'?2:M.ph==='climb'?1:0]||cache[0];
+ if(M.ph==='fly'){ctx.strokeStyle='#ffffffcc';ctx.lineWidth=3;for(let i=0;i<5;i++){const yy=M.ey+(i-2)*ER*.45;ctx.beginPath();ctx.moveTo(M.ex-ER*1.3,yy);ctx.lineTo(M.ex-ER*(2.4+i%2),yy);ctx.stroke()}}
+ if(img){ctx.save();ctx.translate(M.ex,M.ey);ctx.rotate(M.rot);ctx.drawImage(img,-F.fx*ps,-F.fy*ps,ps,ps);ctx.restore()}
+ for(const p of M.pops){ctx.globalAlpha=Math.min(1,p.t*2);ctx.font=`800 ${p.big?40:20}px "M PLUS Rounded 1c",sans-serif`;out(p.s,p.x,p.y,'center',p.c)}ctx.globalAlpha=1;
  ctx.restore();
+ if(M.flash>0){ctx.fillStyle=`rgba(255,255,255,${M.flash*1.8})`;ctx.fillRect(0,0,W,H)}
  // 画面に固定の文字
- ctx.font='800 24px "M PLUS Rounded 1c",sans-serif';out('ふみつけ大ジャンプ！',cx,H*.05,'center','#ffd23f');
+ ctx.font='800 24px "M PLUS Rounded 1c",sans-serif';out('つみあげ大ジャンプ！',cx,H*.05,'center','#ffd23f');
  ctx.font='800 14px "M PLUS Rounded 1c",sans-serif';
- out(`踏み台の敵 ${M.foes.length}体・ランク${M.info.rank[0]}でジャンプ力アップ`,cx,H*.09,'center','#fff');
- ctx.font='800 28px "M PLUS Rounded 1c",sans-serif';out((M.land?M.landM:miniM())+' m',W-16,H*.15,'right','#fff');
- ctx.font='800 16px "M PLUS Rounded 1c",sans-serif';out('×'+jumpMult(M.land?M.landM:miniM()),W-16,H*.15+28,'right','#ffd23f');
- if(!M.land){ctx.globalAlpha=.6+.4*Math.sin(M.t*8);ctx.font='800 19px "M PLUS Rounded 1c",sans-serif';
-  out(M.foes.length?'タップで急降下！ 敵を踏んでもっと遠くへ':'タップで急降下（敵がいないので一発勝負）',cx,H*.95,'center','#fff');ctx.globalAlpha=1}
+ out(`積み上がった敵 ${M.foes.filter(f=>M.t>=f.drop).length}体・ランク${M.info.rank[0]}で飛距離×${JUMP.rank[M.info.rank[0]]}`,cx,H*.09,'center','#fff');
+ if(M.ph==='stack'||M.ph==='climb'){
+  ctx.font='800 15px "M PLUS Rounded 1c",sans-serif';out('ためた勢い',W-16,H*.14,'right','#fff');
+  ctx.font='800 28px "M PLUS Rounded 1c",sans-serif';out(miniFlyM()+' m',W-16,H*.14+28,'right','#ffd23f');
+  ctx.font='800 14px "M PLUS Rounded 1c",sans-serif';out(`ナイス ${M.cnt.perfect}　グッド ${M.cnt.good}　ミス ${M.cnt.miss}`,W-16,H*.14+56,'right','#fff');
+  ctx.globalAlpha=.6+.4*Math.sin(M.t*8);ctx.font='800 19px "M PLUS Rounded 1c",sans-serif';
+  out(M.foes.length?'踏む瞬間にタップ！ 輪が縮みきったら今！':'敵がいない……今回はそのまま飛ぶ！',cx,H*.95,'center','#fff');ctx.globalAlpha=1}
+ else if(M.fly){const cur=M.ph==='fly'?Math.round(M.fly.m*Math.min(1,M.fly.t/M.fly.T)):M.fly.m;
+  ctx.font='800 28px "M PLUS Rounded 1c",sans-serif';out(cur+' m',W-16,H*.15,'right','#fff');
+  ctx.font='800 16px "M PLUS Rounded 1c",sans-serif';out('×'+jumpMult(cur),W-16,H*.15+28,'right','#ffd23f')}
  if(M.msg){ctx.font='800 34px "M PLUS Rounded 1c",sans-serif';out(M.msg,cx,H*.36,'center',M.mult>=3?'#ff5c8a':M.mult>=2?'#ffd23f':'#fff');
   ctx.font='800 18px "M PLUS Rounded 1c",sans-serif';out(`${M.info.g} G → ${Math.round(M.info.g*M.mult)} G`,cx,H*.36+38,'center','#ffd23f');
   if(M.end<1.9){ctx.font='800 20px "M PLUS Rounded 1c",sans-serif';out('……それでも、エリスは止まらない！',cx,H*.36+76,'center','#fff')}}

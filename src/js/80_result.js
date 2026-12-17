@@ -40,7 +40,7 @@ function finish(){
  const bonusG=g,sBonus=Math.floor(score/200);
  const settle=mult=>{
   const run=Math.round(g0*mult),total=run+sBonus+bonusG;sv.coins+=total;
-  const head=[`ふみつけ大ジャンプ ×${mult}　${g0} → ${run} G`,`スコアボーナス（${score.toLocaleString()}÷200）　+${sBonus} G`];
+  const head=[`つみあげ大ジャンプ ×${mult}　${g0} → ${run} G`,`スコアボーナス（${score.toLocaleString()}÷200）　+${sBonus} G`];
   for(const a of checkAch())extra.push(`実績「${a.name}」　+${a.gold} G${a.acc?'・小物「'+ACCS.find(x=>x.id===a.acc).name+'」':''}`);
   save();
   $('#rScore').innerHTML=`<b>${score.toLocaleString()}</b> pt　<span class="rk" style="background:${rank[2]}">${rank[0]}</span>${nbs?'<em>スコア自己ベスト！</em>':''}`;
