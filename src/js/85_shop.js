@@ -18,7 +18,7 @@ function renderShop(){
  $('#wList').innerHTML=WEAPONS.map(x=>chip(x,'w')).join('');
  $('#aList').innerHTML=ARMORS.map(x=>chip(x,'a')).join('');
 }
-function openShop(){state='shop';compose();renderShop();$('#result').classList.remove('on');$('#shop').classList.add('on');$('#shop').scrollTop=0;setTimeout(()=>{elisMove('hop');tailKick(70);elisSay(pick(SAY.back))},350)}
+function openShop(){state='shop';compose();standDirty=true;renderShop();$('#result').classList.remove('on');$('#shop').classList.add('on');$('#shop').scrollTop=0;setTimeout(()=>{elisMove('hop');tailKick(70);elisSay(pick(SAY.back))},350)}
 // ===== 拠点の立ち絵：待機の揺れ（CSS）・タッチで跳ねてしゃべる・着替えでくるっと回る・ときどきひとりごと =====
 const SAY={
  tap:['いってきまーす！','転がるのは得意だよ！','止まれないんだってば〜','つんつんしないで〜！','魔王なんて、わたしがやっつけるもん！','つまずかないように……って、無理か'],
@@ -28,8 +28,14 @@ const SAY={
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 let sayT=0,lastTouch=0;
 function elisSay(t){const b=$('#elisSay');b.textContent=t;b.classList.add('on');clearTimeout(sayT);sayT=setTimeout(()=>b.classList.remove('on'),2400)}
-function elisMove(cls){const c=$('#standCv');c.classList.remove('hop','spin');void c.offsetWidth;c.classList.add(cls);c.addEventListener('animationend',()=>c.classList.remove(cls),{once:true})}
-$('#standCv').addEventListener('click',()=>{audioInit();lastTouch=Date.now();elisMove('hop');tailKick(70);elisSay(pick(SAY.tap));tone(660,.08,'square',.08,1.5)});
+function elisMove(cls){if(_standReduced)return;const c=$('#standCv');c.classList.remove('hop','spin');void c.offsetWidth;c.classList.add(cls);c.addEventListener('animationend',()=>c.classList.remove(cls),{once:true})}
+// #shop の縦スクロールと競合しない 10px 閾値・長押し除外のタップ判定
+{const scv=$('#standCv');scv.style.touchAction='pan-y';let tap=null;
+ scv.addEventListener('pointerdown',e=>{if(e.button&&e.button!==0)return;tap={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now(),ng:false}});
+ scv.addEventListener('pointermove',e=>{if(!tap||tap.id!==e.pointerId||tap.ng)return;if(Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>=10)tap.ng=true});
+ scv.addEventListener('pointerup',e=>{if(!tap||tap.id!==e.pointerId)return;const ok=!tap.ng&&(performance.now()-tap.t<=350);tap=null;
+  if(ok){audioInit();lastTouch=Date.now();elisMove('hop');tailKick(70);elisSay(pick(SAY.tap));tone(660,.08,'square',.08,1.5)}});
+ scv.addEventListener('pointercancel',()=>{tap=null});}
 setInterval(()=>{if(state==='shop'&&$('#shop').classList.contains('on')&&Date.now()-lastTouch>8000&&Math.random()<.35)elisSay(pick(SAY.idle))},6000);
 $('#shop').addEventListener('click',e=>{
  const u=e.target.closest('[data-up]'),q=e.target.closest('[data-eq]'),st=e.target.closest('[data-st]');

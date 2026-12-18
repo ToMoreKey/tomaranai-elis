@@ -72,12 +72,32 @@ let standCache=null,standLive=null;
 const TAIL_PIVOT={l:[275.2,133.7],r:[427.3,122.1]};   // tools/art/make_layers.py が出力する、リボンの宝石の位置
 const TAIL={l:{a:0,v:0},r:{a:0,v:0}};
 const BLINK={next:0,seq:[],t0:0};
+const _standRMQ=window.matchMedia?window.matchMedia('(prefers-reduced-motion: reduce)'):null;
+let _standReduced=!!(_standRMQ&&_standRMQ.matches),standDirty=true;
+if(_standRMQ){const _onRMQ=e=>{_standReduced=!!e.matches;standDirty=true;if(_standReduced){TAIL.l.a=TAIL.l.v=TAIL.r.a=TAIL.r.v=0;BLINK.seq=[]}};
+ if(_standRMQ.addEventListener)_standRMQ.addEventListener('change',_onRMQ);else if(_standRMQ.addListener)_standRMQ.addListener(_onRMQ)}
 // 跳ねる・回るときに毛束を揺らす（dir：1＝外へ開く、-1＝内へ）
-function tailKick(pow,dir=1){TAIL.l.v-=pow*dir;TAIL.r.v+=pow*dir}
-function tailSpin(pow){TAIL.l.v+=pow;TAIL.r.v+=pow}
+function tailKick(pow,dir=1){if(_standReduced)return;TAIL.l.v-=pow*dir;TAIL.r.v+=pow*dir}
+function tailSpin(pow){if(_standReduced)return;TAIL.l.v+=pow;TAIL.r.v+=pow}
 function drawStand(now,dt){
+ const shopEl=$('#shop'),storyEl=$('#story'),movieEl=$('#movie');
+ if(state!=='shop'||!shopEl||!shopEl.classList.contains('on')||(storyEl&&storyEl.classList.contains('on'))||(movieEl&&movieEl.classList.contains('on')))return;
  const L_=standLive;if(!L_)return;
- const c=$('#standCv'),g=c.getContext('2d'),t=now/1000;
+ const c=$('#standCv'),g=c.getContext('2d');
+ dt=Math.min(.05,Math.max(0,dt||0));
+ // prefers-reduced-motion: 揺れ・まばたきを止め、初回・openShop・装備変更時のみ静止1フレームを描画
+ if(_standReduced){
+  if(!standDirty)return;
+  standDirty=false;
+  g.clearRect(0,0,c.width,c.height);
+  g.drawImage(L_.tailL,0,0,c.width,c.height);
+  g.drawImage(L_.tailR,0,0,c.width,c.height);
+  g.drawImage(L_.body,0,0);
+  g.drawImage(L_.acc,0,0);g.drawImage(L_.weapon,0,0);
+  return;
+ }
+ standDirty=false;
+ const t=now/1000;
  // ばね：ゆったりした揺れを目標に、蹴られた勢いが減衰しながら戻る（角度は度）
  for(const[k,s]of[['l',TAIL.l],['r',TAIL.r]]){
   const target=Math.sin(t*1.25+(k==='l'?0:1.1))*1.6*(k==='l'?-1:1);
@@ -98,7 +118,7 @@ function drawStand(now,dt){
 const L={base:[],armor:null,weapon:null};let cache=[];
 function compose(){
  const roll=buildSet('roll'),stand=buildSet('stand');
- if(stand){standCache=stand.comp;standLive=stand.live;const c=$('#standCv'),g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);g.drawImage(standCache,0,0)}
+ if(stand){standCache=stand.comp;standLive=stand.live;standDirty=true;const c=$('#standCv'),g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);g.drawImage(standCache,0,0)}
  if(roll){
   const n=ART.roll.size,faces=ART.roll.faces.map(f=>IMG[f]).map(f=>{if(!f)return roll.comp;const[c,g]=cv2d(n,n);g.drawImage(f,0,0,n,n);g.drawImage(roll.armor,0,0);g.drawImage(roll.acc,0,0);g.drawImage(roll.weapon,0,0);return c});
   L.base=[roll.base,roll.base,roll.base];L.armor=roll.armor;L.weapon=roll.weapon;cache=[roll.comp,...faces];
