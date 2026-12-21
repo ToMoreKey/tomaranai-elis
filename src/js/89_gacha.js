@@ -40,7 +40,7 @@ function showGacha(res){
   const w=box.querySelector('#gWear');if(w)w.onclick=()=>{ov.classList.remove('on');wearSkin(w.dataset.skin)};
  },1300);
 }
-function wearSkin(id){sv.skin=id;save();compose();renderShop();SE.ui();lastTouch=Date.now();elisMove('spin');elisSay(pick(SAY.equip))}
+function wearSkin(id){sv.skin=id;save();compose();renderShop();SE.ui();lastTouch=Date.now();standAct('spin',false);elisSay(pick(SAY.equip))}
 function renderGacha(){
  const own=SKINS.filter(s=>sv.skins.includes(s.id));
  $('#skinList').innerHTML=[`<button class="chip${!sv.skin?' eq':''}" data-skin="">防具のまま<em>${!sv.skin?'着ている':'見た目を防具にもどす'}</em></button>`,

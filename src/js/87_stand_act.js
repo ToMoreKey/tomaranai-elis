@@ -21,7 +21,7 @@ function standAct(name,say=true){
  if(_standReduced)return;   // 動きを減らす設定では、動き・演出はなし（せりふだけ）
  const c=$('#standCv');c.classList.remove(...Object.values(ACTS).map(x=>x.cls));void c.offsetWidth;c.classList.add(a.cls);
  c.addEventListener('animationend',()=>{if(!ACTS[name].loop)c.classList.remove(a.cls)},{once:true});
- if(name==='hop')tailKick(70);else if(name==='spin')tailSpin(120);else if(name==='surprise'||name==='guts')tailKick(110);else if(name==='dizzy')tailSpin(160);else if(name==='sway')tailKick(35,-1);
+ standPhysKick(name);
 }
 function standActive(){return STAND_ACT.name&&(ACTS[STAND_ACT.name].loop||performance.now()-STAND_ACT.t0<STAND_ACT.dur+600)}
 function standWake(){if(STAND_ACT.name==='sleepy'){STAND_ACT.name='';$('#standCv').classList.remove('sleepy');return true}return false}

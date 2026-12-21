@@ -6,7 +6,7 @@
 - 変更は `dev` ブランチに push してユーザーが TEST 版で確認する。`main`（本番）へのマージは、ユーザーが「公開して」と言った後のみ。マージ前に `python3 tools/test_smoke.py` を実行する。
 - `index.html` はビルド生成物。`src/` を直して `python3 tools/build.py` で作り直す（直接編集しない）。
 - イラスト素材は `art_src/` の原本から `python3 tools/art/make_layers.py` で作る。`assets/` を手で描き換えない。
-- キャラクターの性的な強調はしない（`docs/spec.md` 8.1）。
+- エリスは18歳以上のキャラクターとして扱う（`docs/spec.md` 8.1）。
 
 ## クリーン開発ルール
 - 外部ライブラリ・CDN・第三者リポジトリのコード断片は事前承認なしに追加・コピーしない（素の HTML/CSS/Canvas 2D 完結を維持）。

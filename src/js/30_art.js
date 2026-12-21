@@ -65,24 +65,57 @@ function buildSet(kind){
  const[cc,gc]=cv2d(w,h);gc.drawImage(cb,0,0);gc.drawImage(ca,0,0);gc.drawImage(cx,0,0);gc.drawImage(cw,0,0);
  let live=null;
  if(kind==='stand'&&IMG[A.notails]&&IMG[A.tailL]&&IMG[A.tailR]){
-  // 動く立ち絵：毛束（後ろ）→ ツインテールなしの素体＋防具（体）→ まばたき → 武器 の順に重ねる
+  // 動く立ち絵：毛束（後ろ）→ 毛束なしの素体 → 防具（スカート揺れ）→ 胸の揺れパッチ → 表情・まばたき → 小物 → 武器
   const[cbd,gbd]=cv2d(w,h);gbd.drawImage(IMG[A.notails],0,0,w,h);gbd.drawImage(ca,0,0);
-  live={body:cbd,acc:cx,weapon:cw,tailL:IMG[A.tailL],tailR:IMG[A.tailR],half:IMG[A.blinkHalf]||null,closed:IMG[A.blinkClosed]||null};
+  const outfitId=sk?sk.id:ar.id,phys=STAND_PHYS[outfitId]||{bust:1,skirt:.8,y0:458,y1:670};
+  const[bp,bpg]=cv2d(BUST_BOX.w,BUST_BOX.h);
+  bpg.drawImage(cbd,-BUST_BOX.x,-BUST_BOX.y);
+  bpg.save();bpg.globalCompositeOperation='destination-in';
+  bpg.translate(BUST_BOX.w/2,BUST_BOX.h/2);bpg.scale(1,BUST_BOX.h/BUST_BOX.w);
+  const rg=bpg.createRadialGradient(0,0,BUST_BOX.w*.18,0,0,BUST_BOX.w*.5);
+  rg.addColorStop(0,'rgba(0,0,0,1)');rg.addColorStop(.55,'rgba(0,0,0,1)');rg.addColorStop(1,'rgba(0,0,0,0)');
+  bpg.fillStyle=rg;bpg.fillRect(-BUST_BOX.w,-BUST_BOX.w,BUST_BOX.w*2,BUST_BOX.w*2);bpg.restore();
+  live={body:cbd,notails:IMG[A.notails],armor:ca,bust:bp,phys,acc:cx,weapon:cw,tailL:IMG[A.tailL],tailR:IMG[A.tailR],half:IMG[A.blinkHalf]||null,closed:IMG[A.blinkClosed]||null};
  }
  return{base:cb,armor:ca,acc:cx,weapon:cw,comp:cc,live};
 }
 let standCache=null,standLive=null;
-// ===== 拠点の立ち絵を動かす：ツインテールの揺れ（ばね）とまばたき =====
+// ===== 拠点の立ち絵を動かす：ツインテール・胸・スカートの揺れ（ばね）とまばたき =====
 const TAIL_PIVOT={l:[275.2,133.7],r:[427.3,122.1]};   // tools/art/make_layers.py が出力する、リボンの宝石の位置
+const BUST_BOX={x:272,y:316,w:152,h:124,ax:348,ay:342};   // 立ち絵586x1000の胸部領域と支点
+const STAND_PHYS={
+ traveler:{bust:1,skirt:.85,y0:458,y1:658},raincoat:{bust:.6,skirt:.75,y0:458,y1:672},dress:{bust:1,skirt:1.15,y0:456,y1:686},
+ spike:{bust:0,skirt:0,y0:458,y1:660},plush:{bust:.35,skirt:0,y0:458,y1:660},maid:{bust:1,skirt:1.05,y0:456,y1:832},hero:{bust:0,skirt:.65,y0:458,y1:765},
+ magical:{bust:1,skirt:1.15,y0:456,y1:686},starry:{bust:1,skirt:1.15,y0:456,y1:760},miko:{bust:1,skirt:.9,y0:456,y1:780},
+ catpj:{bust:.8,skirt:.4,y0:458,y1:650},santa:{bust:1,skirt:1,y0:456,y1:686},sailor:{bust:1,skirt:1.1,y0:456,y1:680},
+ yukata:{bust:.7,skirt:.6,y0:456,y1:810},jersey:{bust:.9,skirt:0,y0:458,y1:650}};
 const TAIL={l:{a:0,v:0},r:{a:0,v:0}};
+const BUST={x:0,vx:0,y:0,vy:0};
+const SKIRT={x:0,vx:0,f:0,vf:0};
 const BLINK={next:0,seq:[],t0:0};
 const _standRMQ=window.matchMedia?window.matchMedia('(prefers-reduced-motion: reduce)'):null;
 let _standReduced=!!(_standRMQ&&_standRMQ.matches),standDirty=true;
-if(_standRMQ){const _onRMQ=e=>{_standReduced=!!e.matches;standDirty=true;if(_standReduced){TAIL.l.a=TAIL.l.v=TAIL.r.a=TAIL.r.v=0;BLINK.seq=[]}};
+if(_standRMQ){const _onRMQ=e=>{_standReduced=!!e.matches;standDirty=true;if(_standReduced){TAIL.l.a=TAIL.l.v=TAIL.r.a=TAIL.r.v=0;BUST.x=BUST.vx=BUST.y=BUST.vy=0;SKIRT.x=SKIRT.vx=SKIRT.f=SKIRT.vf=0;BLINK.seq=[]}};
  if(_standRMQ.addEventListener)_standRMQ.addEventListener('change',_onRMQ);else if(_standRMQ.addListener)_standRMQ.addListener(_onRMQ)}
-// 跳ねる・回るときに毛束を揺らす（dir：1＝外へ開く、-1＝内へ）
+// 跳ねる・回るときに毛束・胸・スカートを揺らす（dir：1＝外へ開く、-1＝内へ）
 function tailKick(pow,dir=1){if(_standReduced)return;TAIL.l.v-=pow*dir;TAIL.r.v+=pow*dir}
 function tailSpin(pow){if(_standReduced)return;TAIL.l.v+=pow;TAIL.r.v+=pow}
+function bustKick(vx,vy){if(_standReduced)return;BUST.vx+=vx;BUST.vy+=vy}
+function skirtKick(vx,vf=0){if(_standReduced)return;SKIRT.vx+=vx;SKIRT.vf+=vf}
+function standPhysKick(name){
+ if(_standReduced)return;
+ if(name==='hop'){tailKick(75);bustKick(0,62);skirtKick(26,.85)}
+ else if(name==='spin'){tailSpin(135);bustKick(36,48);skirtKick(135,1.35)}
+ else if(name==='surprise'){tailKick(115);bustKick(0,86);skirtKick(45,1.15)}
+ else if(name==='guts'){tailKick(110);bustKick(0,78);skirtKick(38,1)}
+ else if(name==='dizzy'){tailSpin(165);bustKick(45,52);skirtKick(115,.95)}
+ else if(name==='sway'){tailKick(40,-1);bustKick(28,26);skirtKick(58,.35)}
+ else if(name==='shy'){tailKick(32,-1);bustKick(-24,22);skirtKick(-48,.25)}
+ else if(name==='nod'){tailKick(38);bustKick(0,46);skirtKick(20,.3)}
+ else if(name==='wink'){tailKick(44);bustKick(16,42);skirtKick(28,.35)}
+ else if(name==='stretch'){tailKick(35,-1);bustKick(0,-34);skirtKick(18,.45)}
+ else if(name==='sleepy'){tailKick(18,-1);bustKick(0,18);skirtKick(10,.05)}
+}
 function drawStand(now,dt){
  const shopEl=$('#shop'),storyEl=$('#story'),movieEl=$('#movie');
  if(state!=='shop'||!shopEl||!shopEl.classList.contains('on')||(storyEl&&storyEl.classList.contains('on'))||(movieEl&&movieEl.classList.contains('on')))return;
@@ -102,11 +135,29 @@ function drawStand(now,dt){
  }
  standDirty=false;
  const t=now/1000;
- // ばね：ゆったりした揺れを目標に、蹴られた勢いが減衰しながら戻る（角度は度）
+ // 再生中のアクションに合わせた連続的な揺れ入力
+ const act=typeof STAND_ACT!=='undefined'&&standActive()?STAND_ACT.name:'';
+ const at=act?(now-STAND_ACT.t0)/1000:0;
+ let waveX=0,waveY=0;
+ if(act==='sway'){waveX=Math.sin(at*Math.PI*2/.8);waveY=Math.abs(Math.sin(at*Math.PI/.8))*.5}
+ else if(act==='dizzy'){waveX=Math.sin(at*9.5)*1.25;waveY=Math.cos(at*9.5)*.6}
+ else if(act==='shy'){waveX=-Math.sin(Math.min(1,at/.7)*Math.PI)*.7}
+ else if(act==='sleepy'){waveX=Math.sin(at*1.96)*.35;waveY=Math.sin(at*1.96)*.6}
+ else if(act==='stretch'){waveY=-Math.sin(Math.min(1,at/1.4)*Math.PI)*.8}
+ // ツインテールばね：呼吸（3.4秒周期）とアクションに連動して揺れる（角度は度）
  for(const[k,s]of[['l',TAIL.l],['r',TAIL.r]]){
-  const target=Math.sin(t*1.25+(k==='l'?0:1.1))*1.6*(k==='l'?-1:1);
-  const acc=-40*(s.a-target)-5.5*s.v;s.v+=acc*dt;s.a+=s.v*dt;s.a=Math.max(-12,Math.min(12,s.a));
+  const target=(k==='l'?-1:1)*Math.sin(t*1.848+(k==='l'?-.5:.6))*2.0-waveX*5.0+(k==='l'?-1:1)*waveY*2.5;
+  const acc=-42*(s.a-target)-5.2*s.v;s.v+=acc*dt;s.a+=s.v*dt;s.a=Math.max(-14,Math.min(14,s.a));
  }
+ // 胸ばね：呼吸と動きにわずかに遅れて弾む
+ const bTy=Math.sin(t*1.848-.7)*1.5+waveY*2.4,bTx=waveX*1.8;
+ BUST.vy+=(-130*(BUST.y-bTy)-7.2*BUST.vy)*dt;BUST.y=Math.max(-6,Math.min(6,BUST.y+BUST.vy*dt));
+ BUST.vx+=(-110*(BUST.x-bTx)-7.5*BUST.vx)*dt;BUST.x=Math.max(-4,Math.min(4,BUST.x+BUST.vx*dt));
+ // スカートばね：腰を固定し裾に向かって左右スイング＋広がり
+ const sTx=Math.sin(t*1.35+.4)*2.2-waveX*7.5;
+ const sTf=Math.max(0,Math.sin(t*1.848-.8))*.012+Math.abs(waveY)*.025;
+ SKIRT.vx+=(-52*(SKIRT.x-sTx)-4.8*SKIRT.vx)*dt;SKIRT.x=Math.max(-15,Math.min(15,SKIRT.x+SKIRT.vx*dt));
+ SKIRT.vf+=(-65*(SKIRT.f-sTf)-6.0*SKIRT.vf)*dt;SKIRT.f=Math.max(-.04,Math.min(.10,SKIRT.f+SKIRT.vf*dt));
  // まばたき：3〜5秒おき。半目→閉じ目→半目（ときどき2回）
  if(!BLINK.seq.length&&now>BLINK.next){BLINK.t0=now;BLINK.seq=Math.random()<.2?['h','c','h',0,'h','c','h']:['h','c','h'];BLINK.next=now+2500+Math.random()*2500}
  let eye=null;if(BLINK.seq.length){const i=Math.floor((now-BLINK.t0)/55);if(i>=BLINK.seq.length)BLINK.seq=[];else eye=BLINK.seq[i]}
@@ -114,7 +165,22 @@ function drawStand(now,dt){
  for(const[k,img]of[['l',L_.tailL],['r',L_.tailR]]){
   const[px,py]=TAIL_PIVOT[k];g.save();g.translate(px,py);g.rotate(TAIL[k].a*Math.PI/180);g.translate(-px,-py);g.drawImage(img,0,0,c.width,c.height);g.restore();
  }
- g.drawImage(L_.body,0,0);
+ g.drawImage(L_.notails,0,0,c.width,c.height);
+ const ph=L_.phys;
+ if(ph&&ph.skirt>0){
+  const y0=ph.y0,y1=ph.y1,sx=SKIRT.x*ph.skirt,sf=SKIRT.f*ph.skirt,N=16,sh=(y1-y0)/N,cx=348;
+  g.drawImage(L_.armor,0,0,c.width,y0,0,0,c.width,y0);
+  for(let i=0;i<N;i++){
+   const sy=y0+i*sh,p=(i+.5)/N,dx=sx*p*p,scX=1+(sf+Math.abs(sx)*.0025)*p,dy=-sf*16*p*p,dw=c.width*scX;
+   g.drawImage(L_.armor,0,sy,c.width,sh+1,cx+dx-cx*scX,sy+dy,dw,sh+1);
+  }
+  if(y1<c.height)g.drawImage(L_.armor,0,y1,c.width,c.height-y1,0,y1,c.width,c.height-y1);
+ }else g.drawImage(L_.armor,0,0);
+ if(ph&&ph.bust>0&&L_.bust){
+  const bx=BUST.x*ph.bust,by=BUST.y*ph.bust,scX=1-by*.007,scY=1+by*.013;
+  g.save();g.translate(BUST_BOX.ax+bx,BUST_BOX.ay+by);g.scale(scX,scY);
+  g.drawImage(L_.bust,BUST_BOX.x-BUST_BOX.ax,BUST_BOX.y-BUST_BOX.ay);g.restore();
+ }
  const ex=standExpr();   // 表情の差分があればそれを、なければまばたき
  if(ex)g.drawImage(ex,0,0,c.width,c.height);
  else{if(eye==='h'&&L_.half)g.drawImage(L_.half,0,0,c.width,c.height);
