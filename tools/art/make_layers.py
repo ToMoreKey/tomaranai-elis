@@ -110,7 +110,7 @@ EYES = [(318, 191, 31, 29), (384, 191, 33, 29)]   # (中心x, 中心y, 横半径
 
 
 # 表情の差分は、顔（まゆ・目・ほお・口）の範囲だけ残す。座標は完成後の立ち絵（586×1000）
-FACE = (350, 222, 92, 78)   # (中心x, 中心y, 横半径, 縦半径)
+FACE = (350, 222, 72, 74)   # (中心x, 中心y, 横半径, 縦半径)
 
 
 def face_only(path):
@@ -234,6 +234,7 @@ def main():
                 lay = up(diff_layer(ref, full, int(120 * k * k), open_k=3))
                 saver(lay, os.path.join(OUT, 'elis', nm + '.webp'))
                 face_only(os.path.join(OUT, 'elis', nm + '.webp'))
+                drop_thin(os.path.join(OUT, 'elis', nm + '.webp'), thin_any=True)   # 髪の輪郭のずれ（細い線）を消す
             elif kind == 'stand' and re.match(r'stand_face_', nm):
                 # まばたき：目のまわりの差分だけを、上に重ねるパッチとして取り出す
                 lay = up(diff_layer(ref, full, int(200 * k * k), open_k=5 if small else 3))
