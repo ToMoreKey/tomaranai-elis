@@ -75,7 +75,12 @@ function buildSet(kind){
   const rg=bpg.createRadialGradient(0,0,BUST_BOX.w*.18,0,0,BUST_BOX.w*.5);
   rg.addColorStop(0,'rgba(0,0,0,1)');rg.addColorStop(.55,'rgba(0,0,0,1)');rg.addColorStop(1,'rgba(0,0,0,0)');
   bpg.fillStyle=rg;bpg.fillRect(-BUST_BOX.w,-BUST_BOX.w,BUST_BOX.w*2,BUST_BOX.w*2);bpg.restore();
-  live={body:cbd,notails:IMG[A.notails],armor:ca,bust:bp,phys,acc:cx,weapon:cw,tailL:IMG[A.tailL],tailR:IMG[A.tailR],half:IMG[A.blinkHalf]||null,closed:IMG[A.blinkClosed]||null};
+  // 毛束の付け根（顔側）の静止コピー。揺れた毛束と横髪のすき間から背景が透けないよう、毛束より後ろに敷く
+  const[ctb,gtb]=cv2d(w,h);
+  for(const k of['l','r']){const[px,py]=TAIL_PIVOT[k],[cq,gq]=cv2d(w,h);gq.drawImage(IMG[k==='l'?A.tailL:A.tailR],0,0,w,h);
+   gq.globalCompositeOperation='destination-in';const rg2=gq.createRadialGradient(px,py,0,px,py,260);rg2.addColorStop(0,'#000');rg2.addColorStop(.75,'#000');rg2.addColorStop(1,'rgba(0,0,0,0)');
+   gq.fillStyle=rg2;if(k==='l')gq.fillRect(px-12,0,w,h);else gq.fillRect(0,0,px+12,h);gtb.drawImage(cq,0,0)}
+  live={tback:ctb,body:cbd,notails:IMG[A.notails],armor:ca,bust:bp,phys,acc:cx,weapon:cw,tailL:IMG[A.tailL],tailR:IMG[A.tailR],half:IMG[A.blinkHalf]||null,closed:IMG[A.blinkClosed]||null};
  }
  return{base:cb,armor:ca,acc:cx,weapon:cw,comp:cc,live};
 }
@@ -147,7 +152,7 @@ function drawStand(now,dt){
  // ツインテールばね：呼吸（3.4秒周期）とアクションに連動して揺れる（角度は度）
  for(const[k,s]of[['l',TAIL.l],['r',TAIL.r]]){
   const target=(k==='l'?-1:1)*Math.sin(t*1.848+(k==='l'?-.5:.6))*2.0-waveX*5.0+(k==='l'?-1:1)*waveY*2.5;
-  const acc=-42*(s.a-target)-5.2*s.v;s.v+=acc*dt;s.a+=s.v*dt;s.a=Math.max(-14,Math.min(14,s.a));
+  const acc=-42*(s.a-target)-5.2*s.v;s.v+=acc*dt;s.a+=s.v*dt;s.a=Math.max(-8,Math.min(8,s.a));   // 大きく振ると毛束と横髪のすき間が見えるので ±8°まで
  }
  // 胸ばね：呼吸と動きにわずかに遅れて弾む（減衰5.0・揺れ倍率1.5x）
  const bTy=Math.sin(t*1.848-.7)*1.5+waveY*2.4,bTx=waveX*1.8;
@@ -162,6 +167,7 @@ function drawStand(now,dt){
  if(!BLINK.seq.length&&now>BLINK.next){BLINK.t0=now;BLINK.seq=Math.random()<.2?['h','c','h',0,'h','c','h']:['h','c','h'];BLINK.next=now+2500+Math.random()*2500}
  let eye=null;if(BLINK.seq.length){const i=Math.floor((now-BLINK.t0)/55);if(i>=BLINK.seq.length)BLINK.seq=[];else eye=BLINK.seq[i]}
  g.clearRect(0,0,c.width,c.height);
+ if(L_.tback)g.drawImage(L_.tback,0,0);
  for(const[k,img]of[['l',L_.tailL],['r',L_.tailR]]){
   const[px,py]=TAIL_PIVOT[k];g.save();g.translate(px,py);g.rotate(TAIL[k].a*Math.PI/180);g.translate(-px,-py);g.drawImage(img,0,0,c.width,c.height);g.restore();
  }

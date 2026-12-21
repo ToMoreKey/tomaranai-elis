@@ -18,7 +18,8 @@ art_src/ の命名規則（拡張子は .png / .jpg どちらでも可）
 
 切り抜き枠は固定（CROP_*）。枠を変えると、ゲーム側の FIT_ART（転がりの体の中心と半径）も測り直しが必要。
 """
-import os, re, glob, subprocess, sys
+import os
+import tempfile, re, glob, subprocess, sys
 import numpy as np, cv2
 from PIL import Image
 
@@ -121,6 +122,46 @@ def face_only(path):
     cv2.ellipse(m, (x, y), (rx, ry), 0, 0, 360, 255, -1)
     m = cv2.GaussianBlur(m, (0, 0), 5)
     im[:, :, 3] = (im[:, :, 3].astype(np.uint16) * m // 255).astype(np.uint8)
+    Image.fromarray(im, 'RGBA').save(path, quality=88, method=4)
+
+
+def mouth_fill(path, expr_full, base_img):
+    """表情パッチの口もと：素体の大きく開いた口を、表情の絵で不透明に覆う。
+    表情の絵に素体の口の輪郭が薄く残っている（口のまわりのひげのような線）ので、
+    表情の口そのもの以外は周りの肌の色で塗りつぶして（インペイント）から重ねる"""
+    im = np.array(Image.open(path).convert('RGBA'))
+    x0, x1, y0, y1 = 318, 382, 220, 258                # 口のまわり（あご先の線は入れない）
+    ell = lambda r: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (r, r))
+    # 顔の肌（素体で不透明・肌色）の範囲。輪郭線と首の外の透明部分を口と取り違えないように
+    hb = cv2.cvtColor(np.ascontiguousarray(base_img[..., :3]), cv2.COLOR_RGB2HSV)
+    face = ((base_img[..., 3] > 240) & (hb[..., 2] > 200) & (hb[..., 1] < 90)).astype(np.uint8)
+    face = cv2.morphologyEx(face, cv2.MORPH_CLOSE, ell(7))
+    ff = face.copy(); fm = np.zeros((face.shape[0] + 2, face.shape[1] + 2), np.uint8); cv2.floodFill(ff, fm, (0, 0), 1)
+    face = face | (1 - ff)                                  # 口の中（肌色でない）も顔に含める
+    face[:y0 - 20] = 0; face[y1 + 12:] = 0
+    def core(img, sat, val):
+        hsv = cv2.cvtColor(np.ascontiguousarray(img[..., :3]), cv2.COLOR_RGB2HSV)
+        m = np.zeros(img.shape[:2], np.uint8)
+        m[y0:y1, x0:x1] = (((hsv[y0:y1, x0:x1, 1] > sat) | (hsv[y0:y1, x0:x1, 2] < val)) & (img[y0:y1, x0:x1, 3] > 200)).astype(np.uint8)
+        n, lab, st, _ = cv2.connectedComponentsWithStats(m)
+        if n <= 1:
+            return m
+        cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+        best = max(range(1, n), key=lambda i: st[i, 4] - 3 * (abs(st[i, 0] + st[i, 2] / 2 - cx) + abs(st[i, 1] + st[i, 3] / 2 - cy)))
+        m = (lab == best).astype(np.uint8)
+        m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, ell(7))
+        ff = m.copy(); fm = np.zeros((m.shape[0] + 2, m.shape[1] + 2), np.uint8); cv2.floodFill(ff, fm, (0, 0), 1)
+        return m | (1 - ff)
+    mb = cv2.dilate(core(base_img, 70, 170), ell(13))          # 素体の口（＋まわり）
+    me = cv2.dilate(core(expr_full, 80, 150), ell(7))         # 表情の口
+    rgb = np.ascontiguousarray(expr_full[..., :3])
+    fixed = cv2.inpaint(rgb, ((mb > 0) & (me == 0)).astype(np.uint8) * 255, 6, cv2.INPAINT_TELEA)
+    reg = cv2.GaussianBlur((cv2.dilate(((mb | me) > 0).astype(np.uint8), ell(9)) & cv2.erode(face, ell(5))) * 255, (0, 0), 3)
+    a = reg.astype(np.float32)[..., None] / 255
+    old_a = im[..., 3:4].astype(np.float32) / 255
+    out_a = np.maximum(old_a, a)
+    im[..., :3] = np.clip((im[..., :3] * old_a * (1 - a) + fixed * a) / np.maximum(out_a, 1e-3), 0, 255).astype(np.uint8)
+    im[..., 3] = (out_a[..., 0] * 255).astype(np.uint8)
     Image.fromarray(im, 'RGBA').save(path, quality=88, method=4)
 
 
@@ -244,6 +285,9 @@ def main():
                 saver(lay, os.path.join(OUT, 'elis', nm + '.webp'))
                 face_only(os.path.join(OUT, 'elis', nm + '.webp'))
                 drop_thin(os.path.join(OUT, 'elis', nm + '.webp'), thin_any=True)   # 髪の輪郭のずれ（細い線）を消す
+                tmpf = os.path.join(tempfile.gettempdir(), nm + '_full.png'); saver(up(full), tmpf)
+                mouth_fill(os.path.join(OUT, 'elis', nm + '.webp'), np.array(Image.open(tmpf).convert('RGBA')),
+                           np.array(Image.open(os.path.join(OUT, 'elis', 'stand_base.webp')).convert('RGBA')))
             elif kind == 'stand' and re.match(r'stand_face_', nm):
                 # まばたき：目のまわりの差分だけを、上に重ねるパッチとして取り出す
                 lay = up(diff_layer(ref, full, int(200 * k * k), open_k=5 if small else 3))
@@ -277,6 +321,16 @@ def main():
                     n2, l2, s2, _ = cv2.connectedComponentsWithStats(cv2.dilate(am, np.ones((7, 7), np.uint8)))
                     if n2 > 1:
                         keep_i = 1 + int(np.argmax(s2[1:, 4])); t[l2 != keep_i, 3] = 0
+                    # 揺らしたときに透けないよう、毛束の中の穴（毛束なし画像と同じだった所）を素体の色で埋めて不透明にする。
+                    # 輪郭だけ素体のアルファに合わせ、リボンの赤は毛束に入れない（揺れるとリボンが二重に見えるため）
+                    solid = (t[..., 3] > 20).astype(np.uint8)
+                    solid = cv2.morphologyEx(solid, cv2.MORPH_CLOSE, np.ones((15, 15), np.uint8))
+                    ff = solid.copy(); hh, ww = ff.shape; m2 = np.zeros((hh + 2, ww + 2), np.uint8)
+                    cv2.floodFill(ff, m2, (0, 0), 1); solid = solid | (1 - ff)      # 囲まれた穴を埋める
+                    solid[~mask] = 0
+                    red = ((hsv[..., 0] < 7) | (hsv[..., 0] > 165)) & (hsv[..., 1] > 130) & (hsv[..., 2] > 120)
+                    solid[cv2.dilate(red.astype(np.uint8), np.ones((5, 5), np.uint8)) > 0] = 0
+                    t = base.copy(); t[..., 3] = np.minimum(base[..., 3], solid * 255)
                     saver(t, os.path.join(OUT, 'elis', f'stand_tail_{side}.webp'))
                     g_ = gem.copy(); g_[~mask] = False; g_[int(base.shape[0] * 0.2):, :] = False
                     gy, gx = np.where(g_)
