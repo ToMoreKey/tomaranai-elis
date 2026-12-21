@@ -9,6 +9,7 @@ const ART={
   // 拠点で動かすための素材：ツインテールなしの素体、左右の毛束（リボンの宝石を軸に揺らす）、まばたき（半目・閉じ目）
   notails:'assets/elis/stand_base_notails.webp',tailL:'assets/elis/stand_tail_l.webp',tailR:'assets/elis/stand_tail_r.webp',
   blinkHalf:'assets/elis/stand_face_half.webp',blinkClosed:'assets/elis/stand_face_closed.webp',
+  expr:{smile:'assets/elis/stand_expr_smile.webp',wink:'assets/elis/stand_expr_wink.webp',surprised:'assets/elis/stand_expr_surprised.webp',dizzy:'assets/elis/stand_expr_dizzy.webp',sleepy:'assets/elis/stand_expr_sleepy.webp'},
   armor:{traveler:'assets/armor/stand_armor_00_traveler.webp',raincoat:'assets/armor/stand_armor_01_raincoat.webp',dress:'assets/armor/stand_armor_02_dress.webp',
    spike:'assets/armor/stand_armor_03_spike.webp',plush:'assets/armor/stand_armor_04_plush.webp'},
   weapon:{branch:'assets/weapon/stand_weapon_00_branch.webp',pointy:'assets/weapon/stand_weapon_01_pointy.webp',lance:'assets/weapon/stand_weapon_02_lance.webp',
@@ -111,9 +112,12 @@ function drawStand(now,dt){
   const[px,py]=TAIL_PIVOT[k];g.save();g.translate(px,py);g.rotate(TAIL[k].a*Math.PI/180);g.translate(-px,-py);g.drawImage(img,0,0,c.width,c.height);g.restore();
  }
  g.drawImage(L_.body,0,0);
- if(eye==='h'&&L_.half)g.drawImage(L_.half,0,0,c.width,c.height);
- if(eye==='c'&&L_.closed)g.drawImage(L_.closed,0,0,c.width,c.height);
+ const ex=standExpr();   // 表情の差分があればそれを、なければまばたき
+ if(ex)g.drawImage(ex,0,0,c.width,c.height);
+ else{if(eye==='h'&&L_.half)g.drawImage(L_.half,0,0,c.width,c.height);
+  if(eye==='c'&&L_.closed)g.drawImage(L_.closed,0,0,c.width,c.height)}
  g.drawImage(L_.acc,0,0);g.drawImage(L_.weapon,0,0);
+ drawStandFX(g,now);
 }
 const L={base:[],armor:null,weapon:null};let cache=[];
 function compose(){

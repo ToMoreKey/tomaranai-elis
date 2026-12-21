@@ -17,4 +17,5 @@ function loop(now){
 compose();renderShop();
 {const b=$('#start');b.disabled=true;b.textContent='読み込み中…';
  loadArt().then(()=>{compose();renderShop();toastAch(checkAch());renderShop();b.disabled=false;b.textContent='つまずいて出発！';setTimeout(()=>{if(state==='shop'&&!$('#story').classList.contains('on'))checkLogin()},600)})}
+document.querySelectorAll('.ver').forEach(el=>{if(el.textContent.startsWith('__'))el.textContent='手元ビルド'});
 requestAnimationFrame(loop);

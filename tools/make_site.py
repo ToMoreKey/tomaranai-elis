@@ -22,6 +22,22 @@ def copy_common(src, dst):
         shutil.copytree(ad, os.path.join(dst, 'assets'), dirs_exist_ok=True)
 
 
+def stamp(src, out_dir):
+    """index.html の __BUILD_VER__ を「コミットの短いID・コミット日時（日本時間）」に置き換える。
+    TEST版のバッジと拠点の設定欄に出て、更新が公開されたかを見分けられる"""
+    try:
+        env = dict(os.environ, TZ='Asia/Tokyo')
+        ver = subprocess.check_output(['git', '-C', src, 'log', '-1', '--format=%h %cd', '--date=format-local:%m/%d %H:%M'],
+                                      env=env, text=True).strip()
+    except Exception:
+        ver = 'unknown'
+    p = os.path.join(out_dir, 'index.html')
+    if os.path.exists(p):
+        s = open(p, encoding='utf-8').read().replace('__BUILD_VER__', ver)
+        open(p, 'w', encoding='utf-8', newline='\n').write(s)
+    return ver
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--main', required=True)
@@ -35,6 +51,7 @@ def main():
     copy_common(a.dev, dev_out)
     subprocess.check_call([sys.executable, os.path.join(a.dev, 'tools', 'build.py'),
                            os.path.join(dev_out, 'index.html'), '--variant', 'dev'])
+    print('main:', stamp(a.main, a.out), ' dev:', stamp(a.dev, dev_out))
     print('site built:', a.out)
 
 

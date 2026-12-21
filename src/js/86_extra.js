@@ -35,7 +35,7 @@ $('#shop').addEventListener('click',e=>{
  const ac=e.target.closest('[data-acc]');
  if(ac){const id=ac.dataset.acc,x=ACCS.find(q=>q.id===id);
   if(!sv.own.includes(id)){if(x.ach||sv.coins<x.cost)return;sv.coins-=x.cost;sv.own.push(id)}
-  sv.acc=id;save();compose();renderShop();SE.ui();lastTouch=Date.now();elisMove('spin');tailSpin(120);elisSay(pick(SAY.equip))}
+  sv.acc=id;save();compose();renderShop();SE.ui();lastTouch=Date.now();elisMove('spin');elisSay(pick(SAY.equip))}
  if(e.target.closest('#openDex'))openDex();
  if(e.target.closest('#openAch'))openAch();
  if(e.target.closest('#openED'))playStory(ENDING);

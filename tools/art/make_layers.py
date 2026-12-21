@@ -10,6 +10,7 @@ art_src/ の命名規則（拡張子は .png / .jpg どちらでも可）
     roll_base             転がりの素体。すべての転がりの基準
     stand_armor_NN_xxx    素体に防具を着せた全身画像  → assets/armor/stand_armor_NN_xxx.webp（差分だけ）
     stand_weapon_NN_xxx   素体に武器を持たせた全身画像 → assets/weapon/stand_weapon_NN_xxx.webp（差分だけ）
+    stand_expr_xxx        素体の表情だけを変えた全身画像 → assets/elis/stand_expr_xxx.webp（顔の差分だけ。smile・wink・surprised・dizzy・sleepy）
     stand_acc_NN_xxx      素体に小物（頭の飾りなど）をつけた全身画像 → assets/acc/stand_acc_NN_xxx.webp（差分だけ）
     roll_armor_NN_xxx / roll_weapon_NN_xxx / roll_acc_NN_xxx  転がりの同上
     roll_face_mid / roll_face_fast         転がりの表情差分（全体をそのまま使う）
@@ -106,6 +107,20 @@ def save_roll(arr, path):
 # まばたきの差分は、目のまわりだけ残す（生成AIの描き直しで髪・リボン・フードの縁にも差分が出て、
 # 防具や小物の上に古い髪がチラついて見えるため）。座標は完成後の立ち絵（586×1000）での目の位置
 EYES = [(318, 191, 31, 29), (384, 191, 33, 29)]   # (中心x, 中心y, 横半径, 縦半径)
+
+
+# 表情の差分は、顔（まゆ・目・ほお・口）の範囲だけ残す。座標は完成後の立ち絵（586×1000）
+FACE = (350, 222, 92, 78)   # (中心x, 中心y, 横半径, 縦半径)
+
+
+def face_only(path):
+    im = np.array(Image.open(path).convert('RGBA'))
+    m = np.zeros(im.shape[:2], np.uint8)
+    x, y, rx, ry = FACE
+    cv2.ellipse(m, (x, y), (rx, ry), 0, 0, 360, 255, -1)
+    m = cv2.GaussianBlur(m, (0, 0), 5)
+    im[:, :, 3] = (im[:, :, 3].astype(np.uint16) * m // 255).astype(np.uint8)
+    Image.fromarray(im, 'RGBA').save(path, quality=88, method=4)
 
 
 def eyes_only(path):
@@ -214,6 +229,11 @@ def main():
                     clear_lenses(os.path.join(OUT, 'acc', nm + '.webp'))
             elif kind == 'roll' and re.match(r'roll_face_', nm):
                 saver(up(full), os.path.join(OUT, 'elis', nm + '.webp'))
+            elif kind == 'stand' and re.match(r'stand_expr_', nm):
+                # 表情：顔のまわりの差分だけを、上に重ねるパッチとして取り出す（拠点の立ち絵の動き用）
+                lay = up(diff_layer(ref, full, int(120 * k * k), open_k=3))
+                saver(lay, os.path.join(OUT, 'elis', nm + '.webp'))
+                face_only(os.path.join(OUT, 'elis', nm + '.webp'))
             elif kind == 'stand' and re.match(r'stand_face_', nm):
                 # まばたき：目のまわりの差分だけを、上に重ねるパッチとして取り出す
                 lay = up(diff_layer(ref, full, int(200 * k * k), open_k=5 if small else 3))

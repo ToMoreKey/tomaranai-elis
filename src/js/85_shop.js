@@ -18,7 +18,7 @@ function renderShop(){
  $('#wList').innerHTML=WEAPONS.map(x=>chip(x,'w')).join('');
  $('#aList').innerHTML=ARMORS.map(x=>chip(x,'a')).join('');
 }
-function openShop(){state='shop';compose();standDirty=true;renderShop();$('#result').classList.remove('on');$('#shop').classList.add('on');$('#shop').scrollTop=0;setTimeout(()=>{elisMove('hop');tailKick(70);elisSay(pick(SAY.back))},350)}
+function openShop(){state='shop';compose();standDirty=true;renderShop();$('#result').classList.remove('on');$('#shop').classList.add('on');$('#shop').scrollTop=0;setTimeout(()=>{lastTouch=Date.now();standWake();if(Math.random()<.35)standAct('dizzy',false);else elisMove('hop');elisSay(pick(SAY.back))},350)}
 // ===== 拠点の立ち絵：待機の揺れ（CSS）・タッチで跳ねてしゃべる・着替えでくるっと回る・ときどきひとりごと =====
 const SAY={
  tap:['いってきまーす！','転がるのは得意だよ！','止まれないんだってば〜','つんつんしないで〜！','魔王なんて、わたしがやっつけるもん！','つまずかないように……って、無理か'],
@@ -28,13 +28,13 @@ const SAY={
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 let sayT=0,lastTouch=0;
 function elisSay(t){const b=$('#elisSay');b.textContent=t;b.classList.add('on');clearTimeout(sayT);sayT=setTimeout(()=>b.classList.remove('on'),2400)}
-function elisMove(cls){if(_standReduced)return;const c=$('#standCv');c.classList.remove('hop','spin');void c.offsetWidth;c.classList.add(cls);c.addEventListener('animationend',()=>c.classList.remove(cls),{once:true})}
+function elisMove(cls){standWake();standAct(cls==='spin'?'spin':'hop',false)}   // 動きは 87_stand_act.js の standAct にまとめた
 // #shop の縦スクロールと競合しない 10px 閾値・長押し除外のタップ判定
 {const scv=$('#standCv');scv.style.touchAction='pan-y';let tap=null;
  scv.addEventListener('pointerdown',e=>{if(e.button&&e.button!==0)return;tap={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now(),ng:false}});
  scv.addEventListener('pointermove',e=>{if(!tap||tap.id!==e.pointerId||tap.ng)return;if(Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>=10)tap.ng=true});
  scv.addEventListener('pointerup',e=>{if(!tap||tap.id!==e.pointerId)return;const ok=!tap.ng&&(performance.now()-tap.t<=350);tap=null;
-  if(ok){audioInit();lastTouch=Date.now();elisMove('hop');tailKick(70);elisSay(pick(SAY.tap));tone(660,.08,'square',.08,1.5)}});
+  if(ok){audioInit();lastTouch=Date.now();standTap();tone(660,.08,'square',.08,1.5)}});
  scv.addEventListener('pointercancel',()=>{tap=null});}
 setInterval(()=>{if(state==='shop'&&$('#shop').classList.contains('on')&&Date.now()-lastTouch>8000&&Math.random()<.35)elisSay(pick(SAY.idle))},6000);
 $('#shop').addEventListener('click',e=>{
@@ -43,10 +43,10 @@ $('#shop').addEventListener('click',e=>{
  const op=e.target.closest('[data-opt]');if(op){const k=op.dataset.opt;sv.opt[k]=sv.opt[k]?0:1;save();renderShop();SE.ui();if(k==='vib')vib(60)}
  if(e.target.closest('#replayOP'))playOpening(true);
  audioInit();
- if(u){const k=u.dataset.up,c=upCost(sv.L[k]);if(sv.coins>=c){sv.coins-=c;sv.L[k]++;save();renderShop();SE.buy()}}
+ if(u){const k=u.dataset.up,c=upCost(sv.L[k]);if(sv.coins>=c){sv.coins-=c;sv.L[k]++;save();renderShop();SE.buy();lastTouch=Date.now();standWake();standAct('guts')}}
  if(q){const[kind,id]=q.dataset.eq.split(':'),it=(kind==='w'?WEAPONS:ARMORS).find(x=>x.id===id);
   if(!sv.own.includes(id)){if(sv.coins<it.cost||(it.req&&sv.cleared<it.req))return;sv.coins-=it.cost;sv.own.push(id);toastAch(checkAch())}
-  sv[kind]=id;save();compose();renderShop();SE.ui();lastTouch=Date.now();elisMove('spin');tailSpin(120);elisSay(pick(SAY.equip))}
+  sv[kind]=id;save();compose();renderShop();SE.ui();lastTouch=Date.now();elisMove('spin');elisSay(pick(SAY.equip))}
 });
 $('#reset').addEventListener('click',()=>{sv=JSON.parse(JSON.stringify(DEF));save();compose();renderShop()});
 // ===== 紙芝居（オープニング・ボスの掛け合い・エンディング共通）=====

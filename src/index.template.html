@@ -45,6 +45,23 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 #standCv.hop{animation:hop .6s ease-out 1}
 @keyframes hop{0%{transform:scale(1.04,.95)}35%{transform:translateY(-30px) scale(.97,1.04)}70%{transform:translateY(0) scale(1.04,.96)}100%{transform:none}}
 #standCv.spin{animation:twirl .75s ease-in-out 1}
+/* いろいろな動き（87_stand_act.js）。足もと（下の中央）を軸に動く */
+#standCv.sway{animation:sway 1.6s ease-in-out 1}
+@keyframes sway{0%,100%{transform:none}20%{transform:rotate(-4deg) translateX(-6px)}45%{transform:rotate(4deg) translateX(6px) translateY(-6px)}70%{transform:rotate(-3deg) translateX(-4px)}85%{transform:rotate(2deg)}}
+#standCv.nod{animation:nod .9s ease-in-out 1}
+@keyframes nod{0%,100%{transform:none}30%{transform:scale(1.02,.95) rotate(2deg)}55%{transform:translateY(-6px) scale(.99,1.02)}}
+#standCv.surprise{animation:surprise .7s cubic-bezier(.2,1.6,.4,1) 1}
+@keyframes surprise{0%{transform:scale(1.05,.92)}25%{transform:translateY(-42px) scale(.94,1.08)}40%{transform:translateY(-42px) translateX(-4px)}50%{transform:translateY(-40px) translateX(4px)}75%{transform:translateY(0) scale(1.06,.93)}100%{transform:none}}
+#standCv.shy{animation:shy 1.4s ease-in-out 1}
+@keyframes shy{0%,100%{transform:none}25%,75%{transform:rotate(-5deg) translateX(-8px) scale(.98,1)}50%{transform:rotate(-6deg) translateX(-10px) translateY(-3px)}}
+#standCv.dizzy{animation:dizzy 1.8s ease-in-out 1}
+@keyframes dizzy{0%,100%{transform:none}15%{transform:rotate(6deg)}30%{transform:rotate(-7deg)}45%{transform:rotate(6deg) translateX(4px)}60%{transform:rotate(-5deg)}75%{transform:rotate(3deg)}90%{transform:rotate(-1deg)}}
+#standCv.stretch{animation:stretch 1.6s ease-in-out 1}
+@keyframes stretch{0%,100%{transform:none}20%{transform:scale(1.03,.94)}50%,65%{transform:scale(.96,1.07) translateY(-4px)}85%{transform:scale(1.02,.97)}}
+#standCv.guts{animation:guts .9s cubic-bezier(.3,1.5,.5,1) 1}
+@keyframes guts{0%{transform:scale(1.06,.9)}30%{transform:translateY(-26px) scale(.95,1.06) rotate(-3deg)}55%{transform:translateY(-26px) scale(.95,1.06) rotate(3deg)}80%{transform:translateY(0) scale(1.05,.95)}100%{transform:none}}
+#standCv.sleepy{animation:sleepy 3.2s ease-in-out infinite}
+@keyframes sleepy{0%,100%{transform:rotate(-1.5deg) scale(1,.985)}50%{transform:rotate(2deg) translateY(4px) scale(1.01,.97)}}
 @keyframes twirl{0%{transform:none}25%{transform:translateY(-16px) scaleX(.2)}50%{transform:translateY(-22px) scaleX(-1)}75%{transform:translateY(-16px) scaleX(-.2)}100%{transform:none}}
 .say{position:absolute;top:0;left:60%;max-width:38%;background:#fff;border:3px solid var(--ink);border-radius:16px;padding:6px 10px;font-weight:800;font-size:14px;line-height:1.35;opacity:0;transform:translateY(6px) scale(.9);transition:opacity .2s,transform .2s;pointer-events:none;z-index:2}
 .say::after{content:'';position:absolute;left:14px;bottom:-11px;border:8px solid transparent;border-top-color:var(--ink)}
@@ -121,6 +138,7 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
     <button class="up" id="devGold" hidden style="width:100%;margin:8px 0">【テスト版のみ】ゴールド ＋10,000</button>
     <button class="reset" id="replayOP" hidden>オープニングをもう一度見る</button>
     <button class="reset" id="reset">セーブデータをリセット</button>
+    <p class="note" style="text-align:center;margin-top:10px">バージョン <span class="ver">__BUILD_VER__</span></p>
   </div>
   <div class="go"><button class="big" id="start">つまずいて出発！</button></div>
 </div>

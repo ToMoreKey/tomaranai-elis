@@ -45,6 +45,23 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 #standCv.hop{animation:hop .6s ease-out 1}
 @keyframes hop{0%{transform:scale(1.04,.95)}35%{transform:translateY(-30px) scale(.97,1.04)}70%{transform:translateY(0) scale(1.04,.96)}100%{transform:none}}
 #standCv.spin{animation:twirl .75s ease-in-out 1}
+/* いろいろな動き（87_stand_act.js）。足もと（下の中央）を軸に動く */
+#standCv.sway{animation:sway 1.6s ease-in-out 1}
+@keyframes sway{0%,100%{transform:none}20%{transform:rotate(-4deg) translateX(-6px)}45%{transform:rotate(4deg) translateX(6px) translateY(-6px)}70%{transform:rotate(-3deg) translateX(-4px)}85%{transform:rotate(2deg)}}
+#standCv.nod{animation:nod .9s ease-in-out 1}
+@keyframes nod{0%,100%{transform:none}30%{transform:scale(1.02,.95) rotate(2deg)}55%{transform:translateY(-6px) scale(.99,1.02)}}
+#standCv.surprise{animation:surprise .7s cubic-bezier(.2,1.6,.4,1) 1}
+@keyframes surprise{0%{transform:scale(1.05,.92)}25%{transform:translateY(-42px) scale(.94,1.08)}40%{transform:translateY(-42px) translateX(-4px)}50%{transform:translateY(-40px) translateX(4px)}75%{transform:translateY(0) scale(1.06,.93)}100%{transform:none}}
+#standCv.shy{animation:shy 1.4s ease-in-out 1}
+@keyframes shy{0%,100%{transform:none}25%,75%{transform:rotate(-5deg) translateX(-8px) scale(.98,1)}50%{transform:rotate(-6deg) translateX(-10px) translateY(-3px)}}
+#standCv.dizzy{animation:dizzy 1.8s ease-in-out 1}
+@keyframes dizzy{0%,100%{transform:none}15%{transform:rotate(6deg)}30%{transform:rotate(-7deg)}45%{transform:rotate(6deg) translateX(4px)}60%{transform:rotate(-5deg)}75%{transform:rotate(3deg)}90%{transform:rotate(-1deg)}}
+#standCv.stretch{animation:stretch 1.6s ease-in-out 1}
+@keyframes stretch{0%,100%{transform:none}20%{transform:scale(1.03,.94)}50%,65%{transform:scale(.96,1.07) translateY(-4px)}85%{transform:scale(1.02,.97)}}
+#standCv.guts{animation:guts .9s cubic-bezier(.3,1.5,.5,1) 1}
+@keyframes guts{0%{transform:scale(1.06,.9)}30%{transform:translateY(-26px) scale(.95,1.06) rotate(-3deg)}55%{transform:translateY(-26px) scale(.95,1.06) rotate(3deg)}80%{transform:translateY(0) scale(1.05,.95)}100%{transform:none}}
+#standCv.sleepy{animation:sleepy 3.2s ease-in-out infinite}
+@keyframes sleepy{0%,100%{transform:rotate(-1.5deg) scale(1,.985)}50%{transform:rotate(2deg) translateY(4px) scale(1.01,.97)}}
 @keyframes twirl{0%{transform:none}25%{transform:translateY(-16px) scaleX(.2)}50%{transform:translateY(-22px) scaleX(-1)}75%{transform:translateY(-16px) scaleX(-.2)}100%{transform:none}}
 .say{position:absolute;top:0;left:60%;max-width:38%;background:#fff;border:3px solid var(--ink);border-radius:16px;padding:6px 10px;font-weight:800;font-size:14px;line-height:1.35;opacity:0;transform:translateY(6px) scale(.9);transition:opacity .2s,transform .2s;pointer-events:none;z-index:2}
 .say::after{content:'';position:absolute;left:14px;bottom:-11px;border:8px solid transparent;border-top-color:var(--ink)}
@@ -121,6 +138,7 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
     <button class="up" id="devGold" hidden style="width:100%;margin:8px 0">【テスト版のみ】ゴールド ＋10,000</button>
     <button class="reset" id="replayOP" hidden>オープニングをもう一度見る</button>
     <button class="reset" id="reset">セーブデータをリセット</button>
+    <p class="note" style="text-align:center;margin-top:10px">バージョン <span class="ver">__BUILD_VER__</span></p>
   </div>
   <div class="go"><button class="big" id="start">つまずいて出発！</button></div>
 </div>
@@ -645,6 +663,7 @@ const ART={
   // 拠点で動かすための素材：ツインテールなしの素体、左右の毛束（リボンの宝石を軸に揺らす）、まばたき（半目・閉じ目）
   notails:'assets/elis/stand_base_notails.webp',tailL:'assets/elis/stand_tail_l.webp',tailR:'assets/elis/stand_tail_r.webp',
   blinkHalf:'assets/elis/stand_face_half.webp',blinkClosed:'assets/elis/stand_face_closed.webp',
+  expr:{smile:'assets/elis/stand_expr_smile.webp',wink:'assets/elis/stand_expr_wink.webp',surprised:'assets/elis/stand_expr_surprised.webp',dizzy:'assets/elis/stand_expr_dizzy.webp',sleepy:'assets/elis/stand_expr_sleepy.webp'},
   armor:{traveler:'assets/armor/stand_armor_00_traveler.webp',raincoat:'assets/armor/stand_armor_01_raincoat.webp',dress:'assets/armor/stand_armor_02_dress.webp',
    spike:'assets/armor/stand_armor_03_spike.webp',plush:'assets/armor/stand_armor_04_plush.webp'},
   weapon:{branch:'assets/weapon/stand_weapon_00_branch.webp',pointy:'assets/weapon/stand_weapon_01_pointy.webp',lance:'assets/weapon/stand_weapon_02_lance.webp',
@@ -747,9 +766,12 @@ function drawStand(now,dt){
   const[px,py]=TAIL_PIVOT[k];g.save();g.translate(px,py);g.rotate(TAIL[k].a*Math.PI/180);g.translate(-px,-py);g.drawImage(img,0,0,c.width,c.height);g.restore();
  }
  g.drawImage(L_.body,0,0);
- if(eye==='h'&&L_.half)g.drawImage(L_.half,0,0,c.width,c.height);
- if(eye==='c'&&L_.closed)g.drawImage(L_.closed,0,0,c.width,c.height);
+ const ex=standExpr();   // 表情の差分があればそれを、なければまばたき
+ if(ex)g.drawImage(ex,0,0,c.width,c.height);
+ else{if(eye==='h'&&L_.half)g.drawImage(L_.half,0,0,c.width,c.height);
+  if(eye==='c'&&L_.closed)g.drawImage(L_.closed,0,0,c.width,c.height)}
  g.drawImage(L_.acc,0,0);g.drawImage(L_.weapon,0,0);
+ drawStandFX(g,now);
 }
 const L={base:[],armor:null,weapon:null};let cache=[];
 function compose(){
@@ -1526,7 +1548,7 @@ function renderShop(){
  $('#wList').innerHTML=WEAPONS.map(x=>chip(x,'w')).join('');
  $('#aList').innerHTML=ARMORS.map(x=>chip(x,'a')).join('');
 }
-function openShop(){state='shop';compose();standDirty=true;renderShop();$('#result').classList.remove('on');$('#shop').classList.add('on');$('#shop').scrollTop=0;setTimeout(()=>{elisMove('hop');tailKick(70);elisSay(pick(SAY.back))},350)}
+function openShop(){state='shop';compose();standDirty=true;renderShop();$('#result').classList.remove('on');$('#shop').classList.add('on');$('#shop').scrollTop=0;setTimeout(()=>{lastTouch=Date.now();standWake();if(Math.random()<.35)standAct('dizzy',false);else elisMove('hop');elisSay(pick(SAY.back))},350)}
 // ===== 拠点の立ち絵：待機の揺れ（CSS）・タッチで跳ねてしゃべる・着替えでくるっと回る・ときどきひとりごと =====
 const SAY={
  tap:['いってきまーす！','転がるのは得意だよ！','止まれないんだってば〜','つんつんしないで〜！','魔王なんて、わたしがやっつけるもん！','つまずかないように……って、無理か'],
@@ -1536,13 +1558,13 @@ const SAY={
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 let sayT=0,lastTouch=0;
 function elisSay(t){const b=$('#elisSay');b.textContent=t;b.classList.add('on');clearTimeout(sayT);sayT=setTimeout(()=>b.classList.remove('on'),2400)}
-function elisMove(cls){if(_standReduced)return;const c=$('#standCv');c.classList.remove('hop','spin');void c.offsetWidth;c.classList.add(cls);c.addEventListener('animationend',()=>c.classList.remove(cls),{once:true})}
+function elisMove(cls){standWake();standAct(cls==='spin'?'spin':'hop',false)}   // 動きは 87_stand_act.js の standAct にまとめた
 // #shop の縦スクロールと競合しない 10px 閾値・長押し除外のタップ判定
 {const scv=$('#standCv');scv.style.touchAction='pan-y';let tap=null;
  scv.addEventListener('pointerdown',e=>{if(e.button&&e.button!==0)return;tap={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now(),ng:false}});
  scv.addEventListener('pointermove',e=>{if(!tap||tap.id!==e.pointerId||tap.ng)return;if(Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>=10)tap.ng=true});
  scv.addEventListener('pointerup',e=>{if(!tap||tap.id!==e.pointerId)return;const ok=!tap.ng&&(performance.now()-tap.t<=350);tap=null;
-  if(ok){audioInit();lastTouch=Date.now();elisMove('hop');tailKick(70);elisSay(pick(SAY.tap));tone(660,.08,'square',.08,1.5)}});
+  if(ok){audioInit();lastTouch=Date.now();standTap();tone(660,.08,'square',.08,1.5)}});
  scv.addEventListener('pointercancel',()=>{tap=null});}
 setInterval(()=>{if(state==='shop'&&$('#shop').classList.contains('on')&&Date.now()-lastTouch>8000&&Math.random()<.35)elisSay(pick(SAY.idle))},6000);
 $('#shop').addEventListener('click',e=>{
@@ -1551,10 +1573,10 @@ $('#shop').addEventListener('click',e=>{
  const op=e.target.closest('[data-opt]');if(op){const k=op.dataset.opt;sv.opt[k]=sv.opt[k]?0:1;save();renderShop();SE.ui();if(k==='vib')vib(60)}
  if(e.target.closest('#replayOP'))playOpening(true);
  audioInit();
- if(u){const k=u.dataset.up,c=upCost(sv.L[k]);if(sv.coins>=c){sv.coins-=c;sv.L[k]++;save();renderShop();SE.buy()}}
+ if(u){const k=u.dataset.up,c=upCost(sv.L[k]);if(sv.coins>=c){sv.coins-=c;sv.L[k]++;save();renderShop();SE.buy();lastTouch=Date.now();standWake();standAct('guts')}}
  if(q){const[kind,id]=q.dataset.eq.split(':'),it=(kind==='w'?WEAPONS:ARMORS).find(x=>x.id===id);
   if(!sv.own.includes(id)){if(sv.coins<it.cost||(it.req&&sv.cleared<it.req))return;sv.coins-=it.cost;sv.own.push(id);toastAch(checkAch())}
-  sv[kind]=id;save();compose();renderShop();SE.ui();lastTouch=Date.now();elisMove('spin');tailSpin(120);elisSay(pick(SAY.equip))}
+  sv[kind]=id;save();compose();renderShop();SE.ui();lastTouch=Date.now();elisMove('spin');elisSay(pick(SAY.equip))}
 });
 $('#reset').addEventListener('click',()=>{sv=JSON.parse(JSON.stringify(DEF));save();compose();renderShop()});
 // ===== 紙芝居（オープニング・ボスの掛け合い・エンディング共通）=====
@@ -1633,7 +1655,7 @@ $('#shop').addEventListener('click',e=>{
  const ac=e.target.closest('[data-acc]');
  if(ac){const id=ac.dataset.acc,x=ACCS.find(q=>q.id===id);
   if(!sv.own.includes(id)){if(x.ach||sv.coins<x.cost)return;sv.coins-=x.cost;sv.own.push(id)}
-  sv.acc=id;save();compose();renderShop();SE.ui();lastTouch=Date.now();elisMove('spin');tailSpin(120);elisSay(pick(SAY.equip))}
+  sv.acc=id;save();compose();renderShop();SE.ui();lastTouch=Date.now();elisMove('spin');elisSay(pick(SAY.equip))}
  if(e.target.closest('#openDex'))openDex();
  if(e.target.closest('#openAch'))openAch();
  if(e.target.closest('#openED'))playStory(ENDING);
@@ -1683,6 +1705,65 @@ function sceneURL(sc){
  if(bi){const s=sc.elis?520:600;g.drawImage(bi,360-s/2+(sc.elis?60:0),sc.elis?120:300,s,s)}
  if(sc.elis&&standCache){if(bi)g.drawImage(standCache,-30,560,410,700);else g.drawImage(standCache,360-293*1.05,180,586*1.05,1000*1.05)}
  return c.toDataURL('image/jpeg',.86);
+}
+// ===== 拠点の立ち絵：いろいろな動き（ぴょん以外）と表情・小さな演出 =====
+// 動き：立ち絵キャンバスにCSSのアニメーションをつける。表情：顔だけの差分画像（届いていれば）を重ねる。
+// 演出：頭のまわりに！・♪・♥・Zzz・ぐるぐる・キラキラを描く（立ち絵と同じキャンバスに描く）
+const ACTS={
+ hop:{cls:'hop',dur:.6},
+ spin:{cls:'spin',dur:.75},
+ sway:{cls:'sway',dur:1.6,fx:'note',face:'smile',say:['るんるん♪','ころころ〜ころころ〜','今日もいい下り坂日和！']},
+ nod:{cls:'nod',dur:.9,face:'smile',say:['うんうん！','よろしくね！','準備ばっちり！']},
+ surprise:{cls:'surprise',dur:.7,fx:'bang',face:'surprised',say:['わっ！？','びっくりした〜！','急につつかないで〜！']},
+ shy:{cls:'shy',dur:1.4,fx:'heart',face:'smile',say:['えへへ……','そんなに見ないでよ〜','かわいいって言った？']},
+ wink:{cls:'nod',dur:.9,fx:'sparkle',face:'wink',say:['任せて！','勇者だもん☆','いけるいける！']},
+ dizzy:{cls:'dizzy',dur:1.8,fx:'swirl',face:'dizzy',say:['目が回る〜〜','つつきすぎ〜！','ぐるぐる……']},
+ stretch:{cls:'stretch',dur:1.6,fx:'sparkle',face:'smile',say:['ん〜っ、のび〜','よし、がんばろ！']},
+ guts:{cls:'guts',dur:.9,fx:'sparkle',face:'wink',say:['強くなった！','えいっ！ やるぞー！','これなら魔王も……！']},
+ sleepy:{cls:'sleepy',dur:3.2,fx:'zzz',face:'sleepy',say:['……すぅ……','むにゃ……下り坂……'],loop:1}};
+const STAND_ACT={name:'',t0:0,dur:0,face:null,fx:null,taps:[]};
+function standAct(name,say=true){
+ const a=ACTS[name];if(!a)return;
+ STAND_ACT.name=name;STAND_ACT.t0=performance.now();STAND_ACT.dur=a.dur*1000;STAND_ACT.face=a.face||null;STAND_ACT.fx=a.fx||null;
+ if(say&&a.say)elisSay(pick(a.say));
+ if(_standReduced)return;   // 動きを減らす設定では、動き・演出はなし（せりふだけ）
+ const c=$('#standCv');c.classList.remove(...Object.values(ACTS).map(x=>x.cls));void c.offsetWidth;c.classList.add(a.cls);
+ c.addEventListener('animationend',()=>{if(!ACTS[name].loop)c.classList.remove(a.cls)},{once:true});
+ if(name==='hop')tailKick(70);else if(name==='spin')tailSpin(120);else if(name==='surprise'||name==='guts')tailKick(110);else if(name==='dizzy')tailSpin(160);else if(name==='sway')tailKick(35,-1);
+}
+function standActive(){return STAND_ACT.name&&(ACTS[STAND_ACT.name].loop||performance.now()-STAND_ACT.t0<STAND_ACT.dur+600)}
+function standWake(){if(STAND_ACT.name==='sleepy'){STAND_ACT.name='';$('#standCv').classList.remove('sleepy');return true}return false}
+// タップ：いろいろな反応。短い時間にたくさんつつくと目が回る
+function standTap(){
+ const now=performance.now();STAND_ACT.taps=STAND_ACT.taps.filter(t=>now-t<2500);STAND_ACT.taps.push(now);
+ if(standWake()){standAct('surprise');return}
+ if(STAND_ACT.taps.length>=5){STAND_ACT.taps=[];standAct('dizzy');return}
+ const r=Math.random();
+ if(r<.3){standAct('hop',false);elisSay(pick(SAY.tap))}
+ else standAct(pick(['sway','nod','surprise','shy','wink']));
+}
+// ほうっておくと：ときどき何かして、20秒さわらないと居眠り
+setInterval(()=>{
+ if(state!=='shop'||!$('#shop').classList.contains('on')||$('#panel').classList.contains('on'))return;
+ const idle=Date.now()-lastTouch;
+ if(idle>20000){if(STAND_ACT.name!=='sleepy')standAct('sleepy');return}
+ if(idle>7000&&!standActive()&&Math.random()<.45)standAct(pick(['sway','stretch','nod']),Math.random()<.6);
+},3500);
+// 表情：顔の差分画像（stand_expr_*）。届いていない表情は使わない
+function standExpr(){if(!standActive()||!STAND_ACT.face)return null;const k=ART.stand.expr[STAND_ACT.face];return IMG[k]||null}
+// 頭のまわりの演出（キャンバス座標：頭のてっぺん≒(345,58)）
+function drawStandFX(g,now){
+ if(!standActive()||!STAND_ACT.fx)return;const t=(now-STAND_ACT.t0)/1000,fx=STAND_ACT.fx,k=Math.min(1,t*4);
+ g.save();g.lineJoin=g.lineCap='round';g.strokeStyle=INK;g.lineWidth=5;
+ const label=(s,x,y,sz,col)=>{g.font=`800 ${sz}px "M PLUS Rounded 1c",sans-serif`;g.textAlign='center';g.textBaseline='middle';g.lineWidth=8;g.strokeText(s,x,y);g.fillStyle=col;g.fillText(s,x,y)};
+ if(fx==='bang'){g.globalAlpha=Math.min(1,3-t*2.5);label('！',490,120-14*k,170*k,'#ffd23f')}
+ else if(fx==='note'){for(let i=0;i<3;i++){const tt=t-i*.35;if(tt<0)continue;g.globalAlpha=Math.max(0,1-tt/1.4);label('♪',440+i*48+Math.sin(tt*5)*14,190-tt*110,92,['#ff5c8a','#5cc8ff','#ffd23f'][i])}}
+ else if(fx==='heart'){for(let i=0;i<4;i++){const tt=t-i*.25;if(tt<0)continue;g.globalAlpha=Math.max(0,1-tt/1.3);heart(g,450+i*36+Math.sin(tt*4+i)*18,200-tt*120,5.5,'#ff5c8a')}
+  g.globalAlpha=.35;g.fillStyle='#ff6b8a';for(const x of[300,402]){g.beginPath();g.ellipse(x,228,22,10,0,0,7);g.fill()}}
+ else if(fx==='sparkle'){for(let i=0;i<5;i++){const a=i/5*6.28+t*2,r=150+20*Math.sin(t*6+i);g.globalAlpha=Math.max(0,1-t/1.6);star(g,345+Math.cos(a)*r*1.4,230+Math.sin(a)*r*.8,30+10*Math.sin(t*8+i),'#ffd23f',0)}}
+ else if(fx==='swirl'){g.globalAlpha=Math.min(1,(1.9-t)*2);for(let i=0;i<3;i++){const a=t*5+i*2.09;star(g,345+Math.cos(a)*120,70+Math.sin(a)*30,30,'#ffd23f',0)}}
+ else if(fx==='zzz'){for(let i=0;i<3;i++){const tt=(t+i*.9)%2.7;g.globalAlpha=Math.min(1,tt*2,(2.7-tt)*1.5);label('Z',450+tt*45,200-tt*60,60+tt*22,'#8fd3ff')}}
+ g.restore();
 }
 // ===== 遊び心地と続ける理由：一時停止・音量・手触り・パワーアップ・ミッション・復活・ログインボーナス・シェア・景色・のんびり =====
 
@@ -1914,6 +1995,7 @@ function loop(now){
 compose();renderShop();
 {const b=$('#start');b.disabled=true;b.textContent='読み込み中…';
  loadArt().then(()=>{compose();renderShop();toastAch(checkAch());renderShop();b.disabled=false;b.textContent='つまずいて出発！';setTimeout(()=>{if(state==='shop'&&!$('#story').classList.contains('on'))checkLogin()},600)})}
+document.querySelectorAll('.ver').forEach(el=>{if(el.textContent.startsWith('__'))el.textContent='手元ビルド'});
 requestAnimationFrame(loop);
 }
 </script>
