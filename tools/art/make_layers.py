@@ -304,7 +304,7 @@ def main():
                 drop_thin(os.path.join(OUT, 'armor', nm + '.webp'), thin_any=True, hairish=True)
             elif re.match(kind + r'_weapon_', nm):
                 saver(up(diff_layer(ref, full, int(1500 * k * k), drop_navy=(kind == 'roll'), open_k=7 if small else 3, hole_max=1500 if small else None)), os.path.join(OUT, 'weapon', nm + '.webp'))
-                drop_thin(os.path.join(OUT, 'weapon', nm + '.webp'))
+                drop_thin(os.path.join(OUT, 'weapon', nm + '.webp'), thin_any=True)   # 体の輪郭のずれ（細い線）は大きくても消す
             elif re.match(kind + r'_skin_', nm):
                 # コスチューム（見た目だけの衣装）：防具と同じ作り方
                 lay = diff_layer(ref, full, int(3000 * k * k), open_k=7 if small else 3, hole_max=1500 if small else None)
