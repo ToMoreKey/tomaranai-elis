@@ -8,7 +8,7 @@
 """
 import argparse, os, shutil, subprocess, sys
 
-FILES = ['index.html', '.nojekyll', 'manifest.webmanifest', 'sw.js']
+FILES = ['index.html', '.nojekyll', 'manifest.webmanifest', 'sw.js', 'bust_physics_preview.html']
 
 
 def copy_common(src, dst):
@@ -49,9 +49,6 @@ def main():
     copy_common(a.main, a.out)
     dev_out = os.path.join(a.out, 'dev')
     copy_common(a.dev, dev_out)
-    bp = os.path.join(a.dev, 'bust_physics_preview.html')
-    if os.path.exists(bp):
-        shutil.copy2(bp, os.path.join(dev_out, 'bust_physics_preview.html'))
     subprocess.check_call([sys.executable, os.path.join(a.dev, 'tools', 'build.py'),
                            os.path.join(dev_out, 'index.html'), '--variant', 'dev'])
     print('main:', stamp(a.main, a.out), ' dev:', stamp(a.dev, dev_out))
