@@ -40,7 +40,7 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 .hd small{display:block;font-size:13px;opacity:.75;margin-top:4px}
 .pill{position:absolute;top:12px;right:12px;background:var(--sun);border-radius:99px;padding:4px 12px;font-weight:800;font-size:15px;border:3px solid var(--ink)}
 .hero{position:relative;display:flex;justify-content:center;margin-top:4px}
-#standCv{height:min(380px,52vh);width:auto;display:block;margin-bottom:-28px;filter:drop-shadow(0 6px 0 #3b2b4022);cursor:pointer;transform-origin:50% 100%;animation:idle 3.4s ease-in-out infinite;-webkit-tap-highlight-color:transparent}
+#standCv{height:min(380px,52vh);width:auto;display:block;translate:-9.5% 0;/* 絵の体が右寄り（586px幅で中心x≈349）なので、見た目の中央に寄せる */margin-bottom:-28px;filter:drop-shadow(0 6px 0 #3b2b4022);cursor:pointer;transform-origin:50% 100%;animation:idle 3.4s ease-in-out infinite;-webkit-tap-highlight-color:transparent}
 @keyframes idle{0%,100%{transform:translateY(0) scale(1,1)}50%{transform:translateY(-5px) scale(.994,1.012)}}
 #standCv.hop{animation:hop .6s ease-out 1}
 @keyframes hop{0%{transform:scale(1.04,.95)}35%{transform:translateY(-30px) scale(.97,1.04)}70%{transform:translateY(0) scale(1.04,.96)}100%{transform:none}}
