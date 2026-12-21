@@ -88,7 +88,7 @@ def main():
 
 def write_pwa(d, variant, html):
     """ホーム画面に追加（PWA）用の manifest と service worker を index.html の隣に書く。
-    service worker のキャッシュ名に index.html の中身のハッシュを入れ、更新したら古いキャッシュを捨てる"""
+    service worker のキャッシュ名に index.html と素材の中身のハッシュを入れ、更新したら古いキャッシュを捨てる"""
     import hashlib, json
     test = variant == 'dev'
     man = {'name': ('[TEST] ' if test else '') + '止まらないエリス！', 'short_name': ('TEST ' if test else '') + 'エリス',
@@ -102,7 +102,11 @@ def write_pwa(d, variant, html):
     for dd, _, fs in os.walk(os.path.join(ROOT, 'assets')):
         for f in fs:
             have.append(os.path.relpath(os.path.join(dd, f), ROOT).replace(os.sep, '/'))
-    ver = hashlib.sha1(html.encode('utf-8')).hexdigest()[:10]
+    # 画像だけ直したとき（index.html が同じとき）も古い画像のキャッシュを捨てるよう、素材の中身もハッシュに入れる
+    hs = hashlib.sha1(html.encode('utf-8'))
+    for f in sorted(have):
+        hs.update(f.encode('utf-8')); hs.update(open(os.path.join(ROOT, f), 'rb').read())
+    ver = hs.hexdigest()[:10]
     sw = '''// ビルドで自動生成（tools/build.py）。直接編集しない
 const CACHE='elis-%(ver)s';
 const PRE=%(pre)s;

@@ -165,6 +165,29 @@ def mouth_fill(path, expr_full, base_img):
     Image.fromarray(im, 'RGBA').save(path, quality=88, method=4)
 
 
+def fill_small_holes(path, full, max_area=350, under=None):
+    """衣装の差分にあいた小さな穴（白いフリルや金属のハイライトが背景の白と間違われて抜けた所）を、
+    衣装の絵の色で埋めて不透明にする。腕と体のすき間のような大きなすき間は残す"""
+    im = np.array(Image.open(path).convert('RGBA'))
+    m = (im[..., 3] > 128).astype(np.uint8)
+    if under is not None:                # 下に重なる素体もふくめて囲まれている穴を探す
+        m = m | (under[..., 3] > 128).astype(np.uint8)
+    n, lab, st, _ = cv2.connectedComponentsWithStats(1 - m, 4)
+    fill = np.zeros_like(m)
+    for i in range(1, n):
+        x, y, w, h, a = st[i]
+        if a > max_area or x == 0 or y == 0 or x + w >= m.shape[1] or y + h >= m.shape[0]:
+            continue
+        fill[lab == i] = 1
+    if not fill.any():
+        return 0
+    fill = cv2.dilate(fill, np.ones((3, 3), np.uint8)) & (full[..., 3] > 128)
+    sel = fill > 0
+    im[sel, :3] = full[sel, :3]; im[sel, 3] = 255
+    Image.fromarray(im, 'RGBA').save(path, quality=88, method=4)
+    return int(sel.sum())
+
+
 def eyes_only(path):
     im = np.array(Image.open(path).convert('RGBA'))
     m = np.zeros(im.shape[:2], np.uint8)
@@ -302,6 +325,10 @@ def main():
                 lay[..., 3] = np.maximum(lay[..., 3], np.minimum(cv2.GaussianBlur(inner * 255, (5, 5), 0), full[..., 3]))
                 saver(up(lay), os.path.join(OUT, 'armor', nm + '.webp'))
                 drop_thin(os.path.join(OUT, 'armor', nm + '.webp'), thin_any=True, hairish=True)
+                tmpf = os.path.join(tempfile.gettempdir(), nm + '_full.png'); saver(up(full), tmpf)
+                tmpr = os.path.join(tempfile.gettempdir(), nm + '_ref.png'); saver(up(ref), tmpr)
+                fill_small_holes(os.path.join(OUT, 'armor', nm + '.webp'), np.array(Image.open(tmpf).convert('RGBA')),
+                                 under=np.array(Image.open(tmpr).convert('RGBA')))
             elif re.match(kind + r'_weapon_', nm):
                 saver(up(diff_layer(ref, full, int(1500 * k * k), drop_navy=(kind == 'roll'), open_k=7 if small else 3, hole_max=1500 if small else None)), os.path.join(OUT, 'weapon', nm + '.webp'))
                 drop_thin(os.path.join(OUT, 'weapon', nm + '.webp'), thin_any=True)   # 体の輪郭のずれ（細い線）は大きくても消す
@@ -313,6 +340,10 @@ def main():
                 lay[..., 3] = np.maximum(lay[..., 3], np.minimum(cv2.GaussianBlur(inner * 255, (5, 5), 0), full[..., 3]))
                 saver(up(lay), os.path.join(OUT, 'skin', nm + '.webp'))
                 drop_thin(os.path.join(OUT, 'skin', nm + '.webp'), thin_any=True, hairish=True)
+                tmpf = os.path.join(tempfile.gettempdir(), nm + '_full.png'); saver(up(full), tmpf)
+                tmpr = os.path.join(tempfile.gettempdir(), nm + '_ref.png'); saver(up(ref), tmpr)
+                fill_small_holes(os.path.join(OUT, 'skin', nm + '.webp'), np.array(Image.open(tmpf).convert('RGBA')),
+                                 under=np.array(Image.open(tmpr).convert('RGBA')))
             elif re.match(kind + r'_acc_', nm):
                 saver(up(diff_layer(ref, full, int(150 * k * k), open_k=3, hole_max=1500 if small else None)), os.path.join(OUT, 'acc', nm + '.webp'))
                 drop_thin(os.path.join(OUT, 'acc', nm + '.webp'), thin_any=True, top=.3 if kind == 'stand' else .5, rel=.3)
