@@ -7,7 +7,7 @@ const ART={
   weapon:{branch:'assets/weapon/roll_weapon_00_branch.webp',pointy:'assets/weapon/roll_weapon_01_pointy.webp'}},
  stand:{w:586,h:1000,base:'assets/elis/stand_base.webp',mask:'assets/elis/stand_inner_mask.webp',
   // 拠点で動かすための素材：ツインテールなしの素体、左右の毛束（リボンの宝石を軸に揺らす）、まばたき（半目・閉じ目）
-  notails:'assets/elis/stand_base_notails.webp',tailL:'assets/elis/stand_tail_l.webp',tailR:'assets/elis/stand_tail_r.webp',
+  notails:'assets/elis/stand_base_notails.webp',tailL:'assets/elis/stand_tail_l.webp',tailBack:'assets/elis/stand_tail_back.webp',tailR:'assets/elis/stand_tail_r.webp',
   blinkHalf:'assets/elis/stand_face_half.webp',blinkClosed:'assets/elis/stand_face_closed.webp',
   expr:{smile:'assets/elis/stand_expr_smile.webp',wink:'assets/elis/stand_expr_wink.webp',surprised:'assets/elis/stand_expr_surprised.webp',dizzy:'assets/elis/stand_expr_dizzy.webp',sleepy:'assets/elis/stand_expr_sleepy.webp'},
   armor:{traveler:'assets/armor/stand_armor_00_traveler.webp',raincoat:'assets/armor/stand_armor_01_raincoat.webp',dress:'assets/armor/stand_armor_02_dress.webp',
@@ -75,11 +75,8 @@ function buildSet(kind){
   const rg=bpg.createRadialGradient(0,0,BUST_BOX.w*.18,0,0,BUST_BOX.w*.5);
   rg.addColorStop(0,'rgba(0,0,0,1)');rg.addColorStop(.55,'rgba(0,0,0,1)');rg.addColorStop(1,'rgba(0,0,0,0)');
   bpg.fillStyle=rg;bpg.fillRect(-BUST_BOX.w,-BUST_BOX.w,BUST_BOX.w*2,BUST_BOX.w*2);bpg.restore();
-  // 毛束の付け根（顔側）の静止コピー。揺れた毛束と横髪のすき間から背景が透けないよう、毛束より後ろに敷く
-  const[ctb,gtb]=cv2d(w,h);
-  for(const k of['l','r']){const[px,py]=TAIL_PIVOT[k],[cq,gq]=cv2d(w,h);gq.drawImage(IMG[k==='l'?A.tailL:A.tailR],0,0,w,h);
-   gq.globalCompositeOperation='destination-in';const rg2=gq.createRadialGradient(px,py,0,px,py,260);rg2.addColorStop(0,'#000');rg2.addColorStop(.75,'#000');rg2.addColorStop(1,'rgba(0,0,0,0)');
-   gq.fillStyle=rg2;if(k==='l')gq.fillRect(px-12,0,w,h);else gq.fillRect(0,0,px+12,h);gtb.drawImage(cq,0,0)}
+  // 毛束の付け根の静止コピー（毛束なし素体のすぐ近くだけ。make_layers.py が作る）。揺れた毛束と横髪のすき間を埋める
+  const ctb=IMG[A.tailBack]||null;
   live={tback:ctb,body:cbd,notails:IMG[A.notails],armor:ca,bust:bp,phys,acc:cx,weapon:cw,tailL:IMG[A.tailL],tailR:IMG[A.tailR],half:IMG[A.blinkHalf]||null,closed:IMG[A.blinkClosed]||null};
  }
  return{base:cb,armor:ca,acc:cx,weapon:cw,comp:cc,live};

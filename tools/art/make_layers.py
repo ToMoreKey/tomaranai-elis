@@ -290,10 +290,51 @@ def fix_wave_hand():
     hide = cv2.dilate(body.astype(np.uint8), ell(7))
     for side in 'lr':
         t = rd('stand_tail_' + side)
+        n4, l4, s4, _ = cv2.connectedComponentsWithStats((t[..., 3] > 20).astype(np.uint8))
+        for i4 in range(1, n4):                                       # 毛束から離れた小さなかけらを消す（揺れると浮いて見える）
+            if s4[i4, 4] < 400: t[l4 == i4, 3] = 0
         h2 = hide & (t[..., 3] > 0)
-        if not h2.any(): continue
+        if not h2.any():
+            Image.fromarray(t, 'RGBA').save(os.path.join(d, 'stand_tail_' + side + '.webp'), quality=88, method=4); continue
         t[..., :3] = cv2.inpaint(np.ascontiguousarray(t[..., :3]), h2 * 255, 9, cv2.INPAINT_TELEA)
         Image.fromarray(t, 'RGBA').save(os.path.join(d, 'stand_tail_' + side + '.webp'), quality=88, method=4)
+
+    # 毛束の付け根の静止コピー（揺れた毛束と横髪のすき間を埋める）。毛束なし素体の頭のすぐ近く（15px・肩より上）だけにして、
+    # 毛束が揺れても外側に「二重の髪」が見えないようにする
+    nt2, tl, tr = rd('stand_base_notails'), rd('stand_tail_l'), rd('stand_tail_r')
+    near = cv2.dilate((nt2[..., 3] > 128).astype(np.uint8), ell(31)) > 0
+    near[240:] = False                      # 頭のまわりだけ（肩より下は揺れた毛束の外に残って二重に見える）
+    back = np.zeros_like(tl)
+    for t in (tl, tr):
+        sel = near & (t[..., 3] > 0)
+        back[sel] = t[sel]
+    back[..., 3] = (back[..., 3] * cv2.GaussianBlur(near.astype(np.float32), (0, 0), 4)).astype(np.uint8)
+    Image.fromarray(back, 'RGBA').save(os.path.join(d, 'stand_tail_back.webp'), quality=88, method=4)
+
+def strip_hair_bits():
+    """防具・武器・コスチュームの立ち絵の差分に混じった髪のかけら（衣装の絵で毛束の描き方が違った所）を消す。
+    静止したまま残ると、揺れる毛束と合わせて髪が二重に見えるため。毛束のある範囲にある、
+    服や武器の本体とつながっていない小さなかけらだけを消す"""
+    d = os.path.join(OUT, 'elis')
+    rd = lambda p: np.array(Image.open(p).convert('RGBA'))
+    tails = np.zeros(rd(os.path.join(d, 'stand_base.webp')).shape[:2], np.uint8)
+    for side in 'lr':
+        tails |= (rd(os.path.join(d, 'stand_tail_' + side + '.webp'))[..., 3] > 20).astype(np.uint8)
+    base = rd(os.path.join(d, 'stand_base.webp'))
+    hb = cv2.cvtColor(np.ascontiguousarray(base[..., :3]), cv2.COLOR_RGB2HSV)
+    hair_base = ((hb[..., 0] >= 10) & (hb[..., 0] <= 34) & (hb[..., 1] > 50) & (hb[..., 2] > 120) & (base[..., 3] > 128))
+    zone = cv2.dilate(tails | (hair_base & (np.arange(base.shape[0])[:, None] < 300)).astype(np.uint8), np.ones((9, 9), np.uint8)) > 0
+    for folder in ('armor', 'weapon', 'skin'):     # 小物は頭の上にあって小さいので対象にしない
+        for path in glob.glob(os.path.join(OUT, folder, 'stand_*.webp')):
+            im = rd(path)
+            # 服や武器の本体とつながっていない、毛束の範囲にある小さなかけら（髪の筋）だけを消す。
+            # 色では消さない（レインコートの黄色や着ぐるみの茶色を髪と間違えるため）
+            n, lab, st, _ = cv2.connectedComponentsWithStats((im[..., 3] > 20).astype(np.uint8))
+            for i in range(1, n):
+                if st[i, 4] >= 1500: continue
+                comp = lab == i
+                if (comp & zone).sum() >= .7 * st[i, 4]: im[comp, 3] = 0
+            Image.fromarray(im, 'RGBA').save(path, quality=88, method=4)
 
 
 def main():
@@ -425,6 +466,7 @@ def main():
             made.append(nm)
     if 'stand_base_notails' in made:
         fix_wave_hand()
+        strip_hair_bits()
     for nm in made:
         print('ok', nm)
 
