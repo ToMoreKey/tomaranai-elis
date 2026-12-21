@@ -330,7 +330,19 @@ def main():
                     solid[~mask] = 0
                     red = ((hsv[..., 0] < 7) | (hsv[..., 0] > 165)) & (hsv[..., 1] > 130) & (hsv[..., 2] > 120)
                     solid[cv2.dilate(red.astype(np.uint8), np.ones((5, 5), np.uint8)) > 0] = 0
-                    t = base.copy(); t[..., 3] = np.minimum(base[..., 3], solid * 255)
+                    # 毛束に重なっている手・腕・体（毛束なし画像で不透明で、髪の色でない所）は、毛束と一緒に動くと
+                    # 手が二重に見えるので、まわりの髪の色で塗りつぶす（インペイント）
+                    bh = (hsv[..., 0] >= 8) & (hsv[..., 0] <= 35) & (hsv[..., 1] > 35) & (hsv[..., 2] > 110)   # 素体の髪の色
+                    keep = cv2.dilate(bh.astype(np.uint8), np.ones((5, 5), np.uint8)) > 0                   # 髪とその輪郭線
+                    occl = (((nt[..., 3] > 200) | ~keep) & (solid > 0)).astype(np.uint8)   # 毛束なし画像で隠れる所は全部（手や顔が描かれている）
+                    occl = cv2.morphologyEx(occl, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+                    n3, l3, s3, _ = cv2.connectedComponentsWithStats(occl)
+                    for i3 in range(1, n3):
+                        if s3[i3, 4] < 60: occl[l3 == i3] = 0           # 髪の細い影は残す
+                    occl = cv2.dilate(occl, np.ones((7, 7), np.uint8))
+                    t = base.copy()
+                    t[..., :3] = cv2.inpaint(np.ascontiguousarray(base[..., :3]), occl * 255, 9, cv2.INPAINT_TELEA)
+                    t[..., 3] = np.minimum(base[..., 3], solid * 255)
                     saver(t, os.path.join(OUT, 'elis', f'stand_tail_{side}.webp'))
                     g_ = gem.copy(); g_[~mask] = False; g_[int(base.shape[0] * 0.2):, :] = False
                     gy, gx = np.where(g_)
