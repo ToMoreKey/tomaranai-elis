@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>エリス 胸・ツインテ・スカート揺れ確認プレビュー</title>
+  <style>
+    :root{color-scheme:light;--bg:#fffdf7;--card:#ffffff;--border:#3b2b4026;--ink:#3b2b40;--muted:#6e5e73;--pink:#ff5c8a;--sun:#ffd23f}
+    *{box-sizing:border-box}
+    body{margin:0;padding:16px;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+    .wrap{max-width:640px;margin:0 auto;display:grid;gap:12px}
+    h1{margin:0;font-size:18px}
+    .bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding-bottom:10px;border-bottom:1px solid var(--border)}
+    button{padding:6px 10px;border-radius:8px;border:1px solid var(--border);background:var(--card);color:var(--ink);font:600 12px/1.2 inherit;cursor:pointer}
+    button.pri{background:var(--pink);color:#fff;border-color:var(--pink)}
+    button:hover{opacity:.88}
+    .chk{margin-left:auto;display:flex;align-items:center;gap:4px;font-size:12px;color:var(--muted);cursor:pointer;user-select:none}
+    .grid{display:grid;grid-template-columns:220px minmax(0,1fr);gap:14px;align-items:start}
+    @media (max-width:560px){.grid{grid-template-columns:1fr;justify-items:center}}
+    .stage{display:flex;flex-direction:column;align-items:center}
+    #cv{width:220px;height:320px;border-radius:14px;border:2px solid var(--border);background:#f4f7f2;cursor:pointer;display:block}
+    .hint{font-size:12px;color:var(--muted);margin-top:4px}
+    .panel{width:100%;display:grid;gap:10px}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:10px 12px;display:grid;gap:6px;font-size:12px}
+    .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+    .mono{font-family:ui-monospace,Consolas,monospace;font-variant-numeric:tabular-nums}
+    input[type=range]{width:100%;accent-color:var(--pink)}
+    #wave{width:100%;height:86px;border-radius:6px;border:1px solid var(--border);display:block;background:#faf8f4}
+    .muted{color:var(--muted)}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>エリス 胸・ツインテ・スカート揺れ確認プレビュー</h1>
+    <div class="bar">
+      <button class="pri" data-act="hop">ぴょん</button>
+      <button data-act="surprise">びっくり</button>
+      <button data-act="sway">るんるん</button>
+      <button data-act="spin">くるっ</button>
+      <button data-act="dizzy">目が回る</button>
+      <button id="viewBtn">表示: 胸ズーム</button>
+      <button id="outfitBtn">衣装: 旅人の服</button>
+      <label class="chk"><input id="guideChk" type="checkbox" />範囲ガイド</label>
+    </div>
+
+    <div class="grid">
+      <div class="stage">
+        <canvas id="cv" width="220" height="320"></canvas>
+        <div class="hint">画像クリックでも「ぴょん」</div>
+      </div>
+
+      <div class="panel">
+        <div class="card">
+          <div class="row">
+            <label for="amp" class="muted">胸の揺れ倍率（現行 = 1.5x）</label>
+            <strong id="ampVal" class="mono">1.5x</strong>
+          </div>
+          <input id="amp" type="range" min="0.5" max="2.5" step="0.1" value="1.5" />
+
+          <div class="row" style="margin-top:4px">
+            <label for="damp" class="muted">余韻の柔らかさ（減衰・現行 = 5.0）</label>
+            <strong id="dampVal" class="mono">5.0（ぷるぷる）</strong>
+          </div>
+          <input id="damp" type="range" min="3.5" max="11.0" step="0.1" value="5.0" />
+        </div>
+
+        <div class="card">
+          <div class="row">
+            <strong>胸の上下変位（BUST.y）リアルタイム波形</strong>
+            <span id="readout" class="mono muted">y: +0.0px</span>
+          </div>
+          <canvas id="wave" width="320" height="86"></canvas>
+          <div class="muted">
+            支点 <code class="mono">(348, 342)</code> を軸に、楕円フェザーパッチが上下変位・縦横伸縮で遅れて弾みます。
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const W = 586, H = 1000;
+    const TAIL_PIVOT = { l: [275.2, 133.7], r: [427.3, 122.1] };
+    const BUST_BOX = { x: 272, y: 316, w: 152, h: 124, ax: 348, ay: 342 };
+    const OUTFITS = {
+      traveler: { name: '旅人の服', src: 'assets/armor/stand_armor_00_traveler.webp', bust: 1, skirt: 0.85, y0: 458, y1: 658 },
+      dress:    { name: 'フリフリドレス', src: 'assets/armor/stand_armor_02_dress.webp', bust: 1, skirt: 1.15, y0: 456, y1: 686 }
+    };
+
+    const imgs = {};
+    const loadImg = src => new Promise(res => {
+      const i = new Image();
+      i.onload = () => res(i);
+      i.onerror = () => res(null);
+      i.src = src;
+    });
+
+    const TAIL = { l: { a: 0, v: 0 }, r: { a: 0, v: 0 } };
+    const BUST = { x: 0, vx: 0, y: 0, vy: 0 };
+    const SKIRT = { x: 0, vx: 0, f: 0, vf: 0 };
+    let curOutfit = 'traveler', zoomBust = true, showGuide = false;
+    let bustAmp = 1.5, bustDamp = 5.0;
+    let actName = '', actT0 = 0, actDur = 0;
+    const hist = new Array(160).fill(0);
+
+    const off = document.createElement('canvas'); off.width = W; off.height = H;
+    const og = off.getContext('2d');
+    let bustPatch = null;
+
+    function rebuildBustPatch() {
+      const bp = document.createElement('canvas');
+      bp.width = BUST_BOX.w; bp.height = BUST_BOX.h;
+      const g = bp.getContext('2d');
+      const body = document.createElement('canvas');
+      body.width = W; body.height = H;
+      const bg = body.getContext('2d');
+      if (imgs.notails) bg.drawImage(imgs.notails, 0, 0, W, H);
+      if (imgs[curOutfit]) bg.drawImage(imgs[curOutfit], 0, 0, W, H);
+      g.drawImage(body, -BUST_BOX.x, -BUST_BOX.y);
+      g.save();
+      g.globalCompositeOperation = 'destination-in';
+      g.translate(BUST_BOX.w / 2, BUST_BOX.h / 2);
+      g.scale(1, BUST_BOX.h / BUST_BOX.w);
+      const rg = g.createRadialGradient(0, 0, BUST_BOX.w * 0.18, 0, 0, BUST_BOX.w * 0.5);
+      rg.addColorStop(0, 'rgba(0,0,0,1)');
+      rg.addColorStop(0.55, 'rgba(0,0,0,1)');
+      rg.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = rg;
+      g.fillRect(-BUST_BOX.w, -BUST_BOX.w, BUST_BOX.w * 2, BUST_BOX.w * 2);
+      g.restore();
+      bustPatch = bp;
+    }
+
+    function kick(name) {
+      actName = name; actT0 = performance.now();
+      actDur = { hop: 600, surprise: 700, sway: 1600, spin: 750, dizzy: 1800 }[name] || 700;
+      if (name === 'hop') { TAIL.l.v -= 75; TAIL.r.v += 75; BUST.vy += 62; SKIRT.vx += 26; SKIRT.vf += 0.85; }
+      else if (name === 'surprise') { TAIL.l.v -= 115; TAIL.r.v += 115; BUST.vy += 86; SKIRT.vx += 45; SKIRT.vf += 1.15; }
+      else if (name === 'sway') { TAIL.l.v += 40; TAIL.r.v -= 40; BUST.vx += 28; BUST.vy += 26; SKIRT.vx += 58; SKIRT.vf += 0.35; }
+      else if (name === 'spin') { TAIL.l.v += 135; TAIL.r.v += 135; BUST.vx += 36; BUST.vy += 48; SKIRT.vx += 135; SKIRT.vf += 1.35; }
+      else if (name === 'dizzy') { TAIL.l.v += 165; TAIL.r.v += 165; BUST.vx += 45; BUST.vy += 52; SKIRT.vx += 115; SKIRT.vf += 0.95; }
+    }
+
+    const cv = document.getElementById('cv'), cg = cv.getContext('2d');
+    const wv = document.getElementById('wave'), wg = wv.getContext('2d');
+    const readout = document.getElementById('readout');
+
+    function drawWave() {
+      wg.clearRect(0, 0, wv.width, wv.height);
+      const mid = wv.height / 2;
+      wg.strokeStyle = '#3b2b4033'; wg.beginPath(); wg.moveTo(0, mid); wg.lineTo(wv.width, mid); wg.stroke();
+      wg.strokeStyle = '#ff5c8a'; wg.lineWidth = 2; wg.beginPath();
+      for (let i = 0; i < hist.length; i++) {
+        const x = i / (hist.length - 1) * wv.width;
+        const y = mid + hist[i] * 3.2;
+        if (i === 0) wg.moveTo(x, y); else wg.lineTo(x, y);
+      }
+      wg.stroke();
+    }
+
+    let last = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+      last = now;
+      const t = now / 1000;
+      const active = actName && (now - actT0 < actDur + 400);
+      const at = active ? (now - actT0) / 1000 : 0;
+      let waveX = 0, waveY = 0;
+      if (active) {
+        if (actName === 'sway') { waveX = Math.sin(at * Math.PI * 2 / 0.8); waveY = Math.abs(Math.sin(at * Math.PI / 0.8)) * 0.5; }
+        else if (actName === 'dizzy') { waveX = Math.sin(at * 9.5) * 1.25; waveY = Math.cos(at * 9.5) * 0.6; }
+      }
+      for (const [k, s] of [['l', TAIL.l], ['r', TAIL.r]]) {
+        const target = (k === 'l' ? -1 : 1) * Math.sin(t * 1.848 + (k === 'l' ? -0.5 : 0.6)) * 2.0 - waveX * 5.0 + (k === 'l' ? -1 : 1) * waveY * 2.5;
+        s.v += (-42 * (s.a - target) - 5.2 * s.v) * dt;
+        s.a = Math.max(-14, Math.min(14, s.a + s.v * dt));
+      }
+      const bTy = Math.sin(t * 1.848 - 0.7) * 1.5 + waveY * 2.4;
+      const bTx = waveX * 1.8;
+      BUST.vy += (-130 * (BUST.y - bTy) - bustDamp * BUST.vy) * dt;
+      BUST.y = Math.max(-6, Math.min(6, BUST.y + BUST.vy * dt));
+      BUST.vx += (-110 * (BUST.x - bTx) - (bustDamp + 0.3) * BUST.vx) * dt;
+      BUST.x = Math.max(-4, Math.min(4, BUST.x + BUST.vx * dt));
+
+      const sTx = Math.sin(t * 1.35 + 0.4) * 2.2 - waveX * 7.5;
+      const sTf = Math.max(0, Math.sin(t * 1.848 - 0.8)) * 0.012 + Math.abs(waveY) * 0.025;
+      SKIRT.vx += (-52 * (SKIRT.x - sTx) - 4.8 * SKIRT.vx) * dt;
+      SKIRT.x = Math.max(-15, Math.min(15, SKIRT.x + SKIRT.vx * dt));
+      SKIRT.vf += (-65 * (SKIRT.f - sTf) - 6.0 * SKIRT.vf) * dt;
+      SKIRT.f = Math.max(-0.04, Math.min(0.10, SKIRT.f + SKIRT.vf * dt));
+
+      og.clearRect(0, 0, W, H);
+      for (const [k, img] of [['l', imgs.tailL], ['r', imgs.tailR]]) {
+        if (!img) continue;
+        const [px, py] = TAIL_PIVOT[k];
+        og.save(); og.translate(px, py); og.rotate(TAIL[k].a * Math.PI / 180); og.translate(-px, -py);
+        og.drawImage(img, 0, 0, W, H); og.restore();
+      }
+      if (imgs.notails) og.drawImage(imgs.notails, 0, 0, W, H);
+      const ph = OUTFITS[curOutfit], arm = imgs[curOutfit];
+      if (arm) {
+        const y0 = ph.y0, y1 = ph.y1, sx = SKIRT.x * ph.skirt, sf = SKIRT.f * ph.skirt, N = 16, sh = (y1 - y0) / N, cx = 348;
+        og.drawImage(arm, 0, 0, W, y0, 0, 0, W, y0);
+        for (let i = 0; i < N; i++) {
+          const sy = y0 + i * sh, p = (i + 0.5) / N, dx = sx * p * p, scX = 1 + (sf + Math.abs(sx) * 0.0025) * p, dy = -sf * 16 * p * p, dw = W * scX;
+          og.drawImage(arm, 0, sy, W, sh + 1, cx + dx - cx * scX, sy + dy, dw, sh + 1);
+        }
+        og.drawImage(arm, 0, y1, W, H - y1, 0, y1, W, H - y1);
+      }
+      const bx = BUST.x * ph.bust * bustAmp, by = BUST.y * ph.bust * bustAmp;
+      if (bustPatch) {
+        const scX = 1 - by * 0.007, scY = 1 + by * 0.013;
+        og.save(); og.translate(BUST_BOX.ax + bx, BUST_BOX.ay + by); og.scale(scX, scY);
+        og.drawImage(bustPatch, BUST_BOX.x - BUST_BOX.ax, BUST_BOX.y - BUST_BOX.ay); og.restore();
+      }
+      if (showGuide) {
+        og.save();
+        og.strokeStyle = '#ff2e74'; og.lineWidth = 3; og.setLineDash([8, 6]);
+        og.beginPath(); og.ellipse(BUST_BOX.x + BUST_BOX.w / 2 + bx, BUST_BOX.y + BUST_BOX.h / 2 + by, BUST_BOX.w / 2, BUST_BOX.h / 2, 0, 0, Math.PI * 2); og.stroke();
+        og.setLineDash([]); og.fillStyle = '#ff2e74';
+        og.beginPath(); og.arc(BUST_BOX.ax + bx, BUST_BOX.ay + by, 6, 0, Math.PI * 2); og.fill();
+        og.restore();
+      }
+
+      let bodyY = Math.sin(t * 1.848) * -2.5;
+      if (active && (actName === 'hop' || actName === 'surprise')) {
+        const p = Math.min(1, at / (actDur / 1000));
+        bodyY -= Math.sin(p * Math.PI) * (actName === 'surprise' ? 28 : 20);
+      }
+
+      cg.clearRect(0, 0, cv.width, cv.height);
+      if (zoomBust) {
+        cg.drawImage(off, 175, 175, 290, 420, 0, bodyY * 0.4, cv.width, cv.height);
+      } else {
+        const sc = cv.height / H * 0.96, dw = W * sc, dh = H * sc;
+        cg.drawImage(off, 0, 0, W, H, (cv.width - dw) / 2, cv.height - dh + bodyY * 0.3, dw, dh);
+      }
+
+      hist.push(by); hist.shift();
+      readout.textContent = `y: ${by >= 0 ? '+' : ''}${by.toFixed(1)}px`;
+      drawWave();
+      requestAnimationFrame(loop);
+    }
+
+    document.querySelectorAll('[data-act]').forEach(b => b.addEventListener('click', () => kick(b.dataset.act)));
+    cv.addEventListener('click', () => kick('hop'));
+    document.getElementById('viewBtn').addEventListener('click', e => {
+      zoomBust = !zoomBust; e.target.textContent = '表示: ' + (zoomBust ? '胸ズーム' : '全身');
+    });
+    document.getElementById('outfitBtn').addEventListener('click', e => {
+      curOutfit = curOutfit === 'traveler' ? 'dress' : 'traveler';
+      e.target.textContent = '衣装: ' + OUTFITS[curOutfit].name;
+      rebuildBustPatch(); kick('spin');
+    });
+    document.getElementById('guideChk').addEventListener('change', e => { showGuide = e.target.checked; });
+    document.getElementById('amp').addEventListener('input', e => {
+      bustAmp = parseFloat(e.target.value);
+      document.getElementById('ampVal').textContent = bustAmp.toFixed(1) + 'x';
+    });
+    document.getElementById('damp').addEventListener('input', e => {
+      bustDamp = parseFloat(e.target.value);
+      document.getElementById('dampVal').textContent = bustDamp.toFixed(1) + (bustDamp < 5.5 ? '（ぷるぷる）' : bustDamp > 8.5 ? '（控えめ）' : '（標準）');
+    });
+
+    Promise.all([
+      loadImg('assets/elis/stand_base_notails.webp').then(i => imgs.notails = i),
+      loadImg('assets/elis/stand_tail_l.webp').then(i => imgs.tailL = i),
+      loadImg('assets/elis/stand_tail_r.webp').then(i => imgs.tailR = i),
+      loadImg(OUTFITS.traveler.src).then(i => imgs.traveler = i),
+      loadImg(OUTFITS.dress.src).then(i => imgs.dress = i),
+    ]).then(() => { rebuildBustPatch(); kick('hop'); requestAnimationFrame(loop); });
+  </script>
+</body>
+</html>
