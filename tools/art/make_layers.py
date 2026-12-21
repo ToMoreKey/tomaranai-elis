@@ -232,6 +232,47 @@ def drop_thin(path, thin_any=False, top=None, rel=None, hairish=False):
     Image.fromarray(im, 'RGBA').save(path, quality=88, method=4)
 
 
+def fix_wave_hand():
+    """毛束なし画像（AIで描き直し）の振っている手は、素体の手と位置がずれている。
+    そのままだと毛束に残る素体の手と合わせて手が二つに見えるので、
+    毛束なし画像の腕と手を素体の腕と手に置き換え、毛束からは手を消して髪の色で塗りつぶす"""
+    d = os.path.join(OUT, 'elis')
+    rd = lambda n: np.array(Image.open(os.path.join(d, n + '.webp')).convert('RGBA'))
+    base, nt = rd('stand_base'), rd('stand_base_notails')
+    x0, x1, y0, y1 = 430, base.shape[1], 230, 380                     # 振っている手と袖のまわり
+    ell = lambda r: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (r, r))
+    def part(img, cond):
+        m = np.zeros(img.shape[:2], np.uint8); m[y0:y1, x0:x1] = cond[y0:y1, x0:x1]
+        n, lab, st, _ = cv2.connectedComponentsWithStats(m)
+        if n <= 1: return m
+        m = (lab == 1 + int(np.argmax(st[1:, 4]))).astype(np.uint8)
+        m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, ell(9))
+        ff = m.copy(); fm = np.zeros((m.shape[0] + 2, m.shape[1] + 2), np.uint8); cv2.floodFill(ff, fm, (0, 0), 1)
+        return cv2.dilate(m | (1 - ff), ell(5))                      # 輪郭線までふくめる
+    def masks(img):
+        hs = cv2.cvtColor(np.ascontiguousarray(img[..., :3]), cv2.COLOR_RGB2HSV); op = img[..., 3] > 200
+        skin = (hs[..., 1] < 70) & (hs[..., 2] > 200) & op
+        sleeve = (hs[..., 0] > 95) & (hs[..., 0] < 135) & (hs[..., 2] < 140) & op
+        return part(img, skin.astype(np.uint8)), part(img, sleeve.astype(np.uint8))
+    bh, bs = masks(base); nh, ns = masks(nt)
+    body = (bh | bs) > 0
+    out = nt.copy()
+    out[((cv2.dilate(nh, ell(11)) | ns) > 0) & ~body, 3] = 0         # ずれた手（輪郭線まで）と袖を消す
+    out[body] = base[body]                                            # 素体の手・袖を入れる
+    sub = (out[y0:y1, x0:x1, 3] > 20).astype(np.uint8)                # 消し残りの小さなかけら（指先など）を消す
+    n, lab, st, _ = cv2.connectedComponentsWithStats(sub)
+    for i in range(1, n):
+        if st[i, 4] < 120: out[y0:y1, x0:x1, 3][lab == i] = 0
+    Image.fromarray(out, 'RGBA').save(os.path.join(d, 'stand_base_notails.webp'), quality=88, method=4)
+    hide = cv2.dilate(body.astype(np.uint8), ell(7))
+    for side in 'lr':
+        t = rd('stand_tail_' + side)
+        h2 = hide & (t[..., 3] > 0)
+        if not h2.any(): continue
+        t[..., :3] = cv2.inpaint(np.ascontiguousarray(t[..., :3]), h2 * 255, 9, cv2.INPAINT_TELEA)
+        Image.fromarray(t, 'RGBA').save(os.path.join(d, 'stand_tail_' + side + '.webp'), quality=88, method=4)
+
+
 def main():
     made = []
     for kind, saver in (('stand', save_stand), ('roll', save_roll)):
@@ -351,6 +392,8 @@ def main():
             else:
                 print('skip (命名規則外):', nm); continue
             made.append(nm)
+    if 'stand_base_notails' in made:
+        fix_wave_hand()
     for nm in made:
         print('ok', nm)
 
