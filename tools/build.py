@@ -37,6 +37,7 @@ JS_ORDER = [
     'js/87_stand_act.js',
     'js/88_quality.js',
     'js/89_gacha.js',
+    'js/84_tabs.js',
     'js/90_input.js',
     'js/95_loop.js',
 ]

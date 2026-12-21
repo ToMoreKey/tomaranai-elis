@@ -12,7 +12,7 @@ function loop(now){
   step(R.cut?dt*.3:dt)}
  if(state==='mini'&&MG)stepMini(dt);
  render(dt);
- if(state==='shop'){drawPreview(now);drawStand(now,dt)}
+ if(state==='shop'){drawPreview(now);drawStand(now,dt);drawMirror()}
 }
 compose();renderShop();
 {const b=$('#start');b.disabled=true;b.textContent='読み込み中…';

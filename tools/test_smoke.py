@@ -40,6 +40,8 @@ def run_page(pg, url, key, dev=False):
     pg.goto(url); pg.evaluate('localStorage.clear()'); pg.reload(); pg.wait_for_timeout(1500)
     check('素材の読み込み', not bad, ', '.join(bad))
     check('出発ボタンが有効', pg.is_enabled('#start'))
+    check('拠点は下タブ6つで、開いたらホーム', pg.evaluate("document.querySelectorAll('#tabBar [data-tab]').length==6&&document.querySelector('#shop').dataset.tab=='home'&&!document.querySelector('#start').offsetParent"))
+    pg.evaluate("document.querySelector('#tabBar [data-tab=rec]').click()")
     if dev:
         before = pg.evaluate(f"()=>JSON.parse(localStorage.getItem('{key}')||'{{}}').coins||0")
         pg.click('#devGold'); pg.wait_for_timeout(200)
@@ -47,6 +49,8 @@ def run_page(pg, url, key, dev=False):
         check('テスト版：ゴールド＋10,000ボタン', after - before == 10000, f'{before}→{after}')
     else:
         check('本番：ゴールドボタンは出ない', not pg.is_visible('#devGold'))
+    pg.evaluate("document.querySelector('#tabBar [data-tab=stage]').click()")
+    check('ステージタブに出発ボタンが出る', pg.is_visible('#start'))
     pg.click('#start'); pg.wait_for_timeout(800)
     story = pg.evaluate("document.querySelector('#story').classList.contains('on')")
     check('初回はオープニング紙芝居が出る', story)
@@ -78,6 +82,7 @@ def run_page(pg, url, key, dev=False):
         check('ボス前の掛け合いが出てスキップできる', True)
     check('実績「はじめの一転がり」が達成される', 'run1' in pg.evaluate(f"()=>JSON.parse(localStorage.getItem('{key}')).ach"))
     pg.click('#toShop'); pg.wait_for_timeout(400)
+    check('ランから戻るとステージタブ', pg.evaluate("document.querySelector('#shop').dataset.tab=='stage'"))
     check('あそびかたの選択が出る（ステージ1未クリアはエンドレス・デイリーが無効）', pg.evaluate("document.querySelectorAll('#mList [data-mode]').length==4&&document.querySelector('[data-mode=endless]').disabled"))
     pg.evaluate("document.querySelector('#openDex').click()"); pg.wait_for_timeout(300)
     check('図鑑が開く', pg.evaluate("document.querySelector('#panel').classList.contains('on')&&document.querySelectorAll('[data-dex]').length==16"))

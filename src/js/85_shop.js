@@ -2,8 +2,8 @@
 function renderShop(){
  const s=stats(),d=derive(s);
  $('#coinPill').textContent=sv.coins+' G';
- {const t=ACHS.find(a=>a.id===sv.title);$('#titleTxt').textContent=t?'称号「'+t.name+'」':'拠点（強化と着せ替え）'}
- renderExtra();renderQuality();renderGacha();
+ {const t=ACHS.find(a=>a.id===sv.title);$('#titleTxt').textContent=t?'称号「'+t.name+'」':'拠点'}
+ renderExtra();renderQuality();renderGacha();renderTabs();
  $('#bestTxt').textContent=(sv.cleared>=STAGES.length?'全ステージクリア！ ':'')+(sv.best?`ベスト記録 ${sv.best} m・ベストスコア ${(sv.bestScore||0).toLocaleString()} pt`:'まずは一回転がってみよう');
  const rows=[['atk','攻撃力',s.atk,'敵を吹き飛ばす基礎威力'],['spd','スピード',s.spd,`最高速 ${d.top}・減速耐性 ${Math.round(d.keep*100)}%`],['cute','かわいさ',s.cute,`おひねり ×${d.mult.toFixed(2)}・応援${s.cute>=10?'＋回復':''}`]];
  $('#stats').innerHTML=rows.map(([k,n,v,desc])=>{const c=upCost(sv.L[k]);return`<div class="row"><b>${n} ${v}</b><span>Lv${sv.L[k]}・${desc}</span><button class="up" data-up="${k}" ${sv.coins<c?'disabled':''}>強化 ${c}G</button></div>`}).join('');
@@ -18,7 +18,7 @@ function renderShop(){
  $('#wList').innerHTML=WEAPONS.map(x=>chip(x,'w')).join('');
  $('#aList').innerHTML=ARMORS.map(x=>chip(x,'a')).join('');
 }
-function openShop(){state='shop';compose();standDirty=true;renderShop();$('#result').classList.remove('on');$('#shop').classList.add('on');$('#shop').scrollTop=0;setTimeout(()=>{lastTouch=Date.now();standWake();if(Math.random()<.35)standAct('dizzy',false);else elisMove('hop');elisSay(pick(SAY.back))},350)}
+function openShop(){state='shop';compose();standDirty=true;renderShop();$('#result').classList.remove('on');$('#shop').classList.add('on');setTab('stage');setTimeout(()=>{lastTouch=Date.now();standWake();if(Math.random()<.35)standAct('dizzy',false);else elisMove('hop');elisSay(pick(SAY.back))},350)}
 // ===== 拠点の立ち絵：待機の揺れ（CSS）・タッチで跳ねてしゃべる・着替えでくるっと回る・ときどきひとりごと =====
 const SAY={
  tap:['いってきまーす！','転がるのは得意だよ！','止まれないんだってば〜','つんつんしないで〜！','魔王なんて、わたしがやっつけるもん！','つまずかないように……って、無理か'],

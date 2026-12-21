@@ -34,13 +34,13 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 <canvas id="cv"></canvas>
 
 <style>
-#shop{background:var(--paper)}
-.hd{background:var(--grass);padding:52px 16px 0;text-align:center;position:relative}
-.hd h1{margin:0;font-size:34px;line-height:1.05;font-weight:800;color:var(--ink)}
+#shop{background:var(--paper);overflow:hidden}
+.hd{background:var(--grass);padding:14px 16px 0;text-align:center;position:relative}
+.hd h1{margin:0;font-size:24px;line-height:1.05;font-weight:800;color:var(--ink)}
 .hd small{display:block;font-size:13px;opacity:.75;margin-top:4px}
 .pill{position:absolute;top:12px;right:12px;background:var(--sun);border-radius:99px;padding:4px 12px;font-weight:800;font-size:15px;border:3px solid var(--ink)}
 .hero{position:relative;display:flex;justify-content:center;margin-top:4px}
-#standCv{height:min(380px,52vh);width:auto;display:block;translate:-9.5% 0;/* 絵の体が右寄り（586px幅で中心x≈349）なので、見た目の中央に寄せる */margin-bottom:-28px;filter:drop-shadow(0 6px 0 #3b2b4022);cursor:pointer;transform-origin:50% 100%;animation:idle 3.4s ease-in-out infinite;-webkit-tap-highlight-color:transparent}
+#standCv{height:min(640px,calc(100dvh - 210px));width:auto;display:block;translate:-9.5% 0;/* 絵の体が右寄り（586px幅で中心x≈349）なので、見た目の中央に寄せる */margin-bottom:-28px;filter:drop-shadow(0 6px 0 #3b2b4022);cursor:pointer;transform-origin:50% 100%;animation:idle 3.4s ease-in-out infinite;-webkit-tap-highlight-color:transparent}
 @keyframes idle{0%,100%{transform:translateY(0) scale(1,1)}50%{transform:translateY(-5px) scale(.994,1.012)}}
 #standCv.hop{animation:hop .6s ease-out 1}
 @keyframes hop{0%{transform:scale(1.04,.95)}35%{transform:translateY(-30px) scale(.97,1.04)}70%{transform:translateY(0) scale(1.04,.96)}100%{transform:none}}
@@ -87,55 +87,93 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 .big{width:100%;min-height:60px;border-radius:18px;background:var(--pink);color:#fff;font-size:22px;font-weight:800;border:4px solid var(--ink);box-shadow:0 5px 0 var(--ink)}
 .big:active{transform:translateY(3px);box-shadow:0 2px 0 var(--ink)}
 .reset{background:none;font-size:13px;text-decoration:underline;opacity:.6;min-height:44px;display:block;margin:4px auto 0}
+/* ===== 拠点のタブ（下タブ6つ）===== */
+.tabc{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column}
+.pane{display:none;flex-direction:column;min-height:100%}
+#shop[data-tab=home] .pane[data-pane=home],#shop[data-tab=stage] .pane[data-pane=stage],#shop[data-tab=up] .pane[data-pane=up],#shop[data-tab=eq] .pane[data-pane=eq],#shop[data-tab=gacha] .pane[data-pane=gacha],#shop[data-tab=rec] .pane[data-pane=rec]{display:flex}
+.pane .sec{padding:56px 16px 6px}.pane .sec+.sec{padding-top:26px}
+.pane[data-pane=stage] .go{position:sticky}
+#shop .pill{z-index:3}
+#tabBar{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:#fffdf7;border-top:3px solid var(--ink);padding-bottom:env(safe-area-inset-bottom)}
+#tabBar button{position:relative;min-height:56px;font-size:11px;font-weight:800;color:#3b2b40aa;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:4px 0}
+#tabBar i{font-style:normal;font-size:20px;line-height:1.1;filter:grayscale(.6);opacity:.8}
+#tabBar button.on{color:var(--ink);background:var(--sun)}
+#tabBar button.on i{filter:none;opacity:1}
+#tabBar button.dot::after{content:'';position:absolute;top:6px;right:calc(50% - 18px);width:9px;height:9px;border-radius:50%;background:#ff3b5c;border:2px solid #fff}
+/* ホーム：エリスを眺める画面。空の色は時間帯で変わる */
+.pane[data-pane=home] .hd{flex:1;display:flex;flex-direction:column;padding-top:14px;transition:background 1.2s}
+.pane[data-pane=home] .hero{flex:1;align-items:flex-end}
+.pane[data-pane=home] #standCv{margin-bottom:12px}
+.sky-morning{background:linear-gradient(#ffe3c4,#bfe7ff 45%,var(--grass) 82%)!important}
+.sky-day{background:linear-gradient(#8fd3ff,#d8f2ff 45%,var(--grass) 82%)!important}
+.sky-evening{background:linear-gradient(#ff9e7a,#ffd3a1 45%,#9fcf6a 82%)!important}
+.sky-night{background:linear-gradient(#1f2350,#4a4a8a 45%,#5d8f55 82%)!important}
+.sky-night h1,.sky-night small{color:#fff}
+.zenB{position:absolute;left:12px;bottom:14px;z-index:3;font-size:12px;font-weight:800;padding:6px 10px;border-radius:99px;background:#fffdf7cc;border:2px solid #3b2b4055;min-height:36px}
+.skinGo{position:absolute;right:12px;bottom:14px;z-index:2;font-size:13px;font-weight:800;padding:8px 12px;border-radius:14px;background:#fffdf7ee;border:3px solid var(--ink);min-height:44px}
+#shop.zen #tabBar,#shop.zen .pill,#shop.zen .hd h1,#shop.zen .hd small,#shop.zen .skinGo{display:none}
+#shop.zen .zenB{opacity:.45}
+.misMini{display:block;width:100%;text-align:left;margin:12px 0 4px;padding:10px 12px;border-radius:14px;background:#fff;border:3px solid #3b2b4033;font-size:14px;font-weight:800;min-height:44px}
+.look{display:flex;justify-content:center;align-items:flex-end;gap:10px;margin:-14px 0 10px;background:linear-gradient(#bfe7ff,var(--grass));border-radius:18px;border:3px solid var(--ink);padding:8px 8px 0;position:relative}
+.look .mirror{height:190px;width:auto;display:block;translate:-9.5% 0}
+.look .mini{position:static;margin-bottom:8px}
 </style>
-<div id="shop" class="ov on">
-  <div class="hd">
-    <div class="pill" id="coinPill">0 G</div>
-    <h1>止まらないエリス！</h1>
-    <small id="titleTxt">拠点（強化と着せ替え）</small>
-    <div class="hero">
-      <canvas id="standCv" width="586" height="1000" role="button" aria-label="エリス（タッチするとしゃべります）"></canvas>
-      <div class="say" id="elisSay" aria-live="polite"></div>
-      <div class="mini"><canvas id="pv" width="340" height="340"></canvas>ラン中</div>
+<div id="shop" class="ov on" data-tab="home">
+  <div class="pill" id="coinPill">0 G</div>
+  <div class="tabc" id="tabc">
+  <section class="pane" data-pane="home">
+    <div class="hd" id="homeSky">
+      <button class="zenB" id="zenBtn" aria-pressed="false">UIをかくす</button>
+      <h1>止まらないエリス！</h1>
+      <small id="titleTxt">拠点</small>
+      <div class="hero">
+        <canvas id="standCv" width="586" height="1000" role="button" aria-label="エリス（タッチするとしゃべります）"></canvas>
+        <div class="say" id="elisSay" aria-live="polite"></div>
+      </div>
+      <button class="skinGo" id="homeSkin"></button>
     </div>
-  </div>
-  <div class="sec">
-    <p class="best" id="bestTxt"></p>
-    <h2>あそびかた</h2><div class="chips" id="mList"></div>
-    <div id="stageBox"><h2>ステージ</h2><div class="chips" id="sList"></div></div>
-  </div>
-  <div class="sec">
-    <h2>ステータス強化</h2>
-    <div id="stats"></div>
-  </div>
-  <div class="sec">
-    <h2>武器</h2><div class="chips" id="wList"></div>
-    <h2>防具</h2><div class="chips" id="aList"></div>
-    <h2>小物<small style="font-weight:500;font-size:12px;opacity:.7">（見た目だけ）</small></h2><div class="chips" id="xList"></div>
-  </div>
-  <div class="sec" id="gachaSec">
-    <h2>コスチューム<small style="font-weight:500;font-size:12px;opacity:.7">（見た目だけ。防具の性能はそのまま）</small></h2>
-    <div class="chips" id="skinList"></div>
-    <div class="gbuy"><button class="up" id="gacha1">ガチャ 1回<br><small>300 G</small></button><button class="up" id="gacha10">ガチャ 10回<br><small>2,700 G・★★以上1つ確定</small></button></div>
-    <p class="note" id="gachaInfo"></p>
-  </div>
-  <div class="sec" id="misSec">
-    <h2>ミッション<small id="misRank" style="font-weight:500;font-size:12px;opacity:.75;margin-left:6px"></small></h2>
-    <div id="misList"></div>
-  </div>
-  <div class="sec">
-    <h2>コレクション</h2>
-    <div class="chips"><button class="chip" id="openDex">図鑑<em id="dexN"></em></button><button class="chip" id="openAch">実績・称号<em id="achN"></em></button><button class="chip" id="openED" hidden>エンディング<em>もう一度見る</em></button></div>
-  </div>
-  <div class="sec">
-    <h2>レイヤー着せ替えの確認（転がり用）</h2>
-    <div class="thumbs">
-      <figure><canvas id="tBase" width="128" height="128"></canvas>素体</figure>
-      <figure><canvas id="tArmor" width="128" height="128"></canvas>防具</figure>
-      <figure><canvas id="tWeapon" width="128" height="128"></canvas>武器</figure>
-      <figure><canvas id="tComp" width="128" height="128"></canvas>合成済み</figure>
+  </section>
+  <section class="pane" data-pane="stage">
+    <div class="sec">
+      <h2>あそびかた</h2><div class="chips" id="mList"></div>
+      <div id="stageBox"><h2>ステージ</h2><div class="chips" id="sList"></div></div>
+      <p class="best" id="bestTxt"></p>
+      <button class="misMini" id="misMini"></button>
     </div>
-    <p class="note">転がり用の素体・防具・武器を中心固定の透過レイヤーとして重ね、装備変更時に1枚へ事前合成してキャッシュ（上の4枚）。立ち絵も同じ方式。イラスト未作成の防具はインナー部分をその装備の色で染めた仮表示、武器は簡易グラフィックで表示する。</p>
+    <div class="go"><button class="big" id="start">つまずいて出発！</button></div>
+  </section>
+  <section class="pane" data-pane="up">
+    <div class="sec"><h2>ステータス強化</h2><div id="stats"></div></div>
+  </section>
+  <section class="pane" data-pane="eq">
+    <div class="sec">
+      <div class="look"><canvas class="mirror" width="293" height="500" aria-hidden="true"></canvas><div class="mini"><canvas id="pv" width="340" height="340"></canvas>転がり姿</div></div>
+      <h2>武器</h2><div class="chips" id="wList"></div>
+      <h2>防具</h2><div class="chips" id="aList"></div>
+      <h2>小物<small style="font-weight:500;font-size:12px;opacity:.7">（見た目だけ）</small></h2><div class="chips" id="xList"></div>
+      <h2>コスチューム<small style="font-weight:500;font-size:12px;opacity:.7">（見た目だけ。防具の性能はそのまま）</small></h2>
+      <div class="chips" id="skinList"></div>
+    </div>
+  </section>
+  <section class="pane" data-pane="gacha">
+    <div class="sec" id="gachaSec">
+      <div class="look"><canvas class="mirror" width="293" height="500" aria-hidden="true"></canvas></div>
+      <h2>コスチュームガチャ<small style="font-weight:500;font-size:12px;opacity:.7">（見た目だけの衣装）</small></h2>
+      <div class="gbuy"><button class="up" id="gacha1">ガチャ 1回<br><small>300 G</small></button><button class="up" id="gacha10">ガチャ 10回<br><small>2,700 G・★★以上1つ確定</small></button></div>
+      <p class="note" id="gachaInfo"></p>
+      <button class="misMini" data-go="eq">手に入れた衣装に着替える ＞</button>
+    </div>
+  </section>
+  <section class="pane" data-pane="rec">
+    <div class="sec" id="misSec">
+      <h2>ミッション<small id="misRank" style="font-weight:500;font-size:12px;opacity:.75;margin-left:6px"></small></h2>
+      <div id="misList"></div>
+    </div>
+    <div class="sec">
+      <h2>コレクション</h2>
+      <div class="chips"><button class="chip" id="openDex">図鑑<em id="dexN"></em></button><button class="chip" id="openAch">実績・称号<em id="achN"></em></button><button class="chip" id="openED" hidden>エンディング<em>もう一度見る</em></button></div>
+    </div>
+    <div class="sec">
     <h2 style="margin-top:22px">設定</h2>
     <div class="vols"><label>BGM<input type="range" min="0" max="100" data-vol="bgm" aria-label="BGMの音量"></label><label>効果音<input type="range" min="0" max="100" data-vol="sev" aria-label="効果音の音量"></label></div>
     <div class="chips" id="optList"></div>
@@ -145,8 +183,27 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
     <button class="reset" id="replayOP" hidden>オープニングをもう一度見る</button>
     <button class="reset" id="reset">セーブデータをリセット</button>
     <p class="note" style="text-align:center;margin-top:10px">バージョン <span class="ver">__BUILD_VER__</span></p>
+    </div>
+    <div class="sec" id="layerSec" hidden>
+      <h2>レイヤー着せ替えの確認（転がり用）</h2>
+    <div class="thumbs">
+      <figure><canvas id="tBase" width="128" height="128"></canvas>素体</figure>
+      <figure><canvas id="tArmor" width="128" height="128"></canvas>防具</figure>
+      <figure><canvas id="tWeapon" width="128" height="128"></canvas>武器</figure>
+      <figure><canvas id="tComp" width="128" height="128"></canvas>合成済み</figure>
+    </div>
+    <p class="note">転がり用の素体・防具・武器を中心固定の透過レイヤーとして重ね、装備変更時に1枚へ事前合成してキャッシュ（上の4枚）。立ち絵も同じ方式。イラスト未作成の防具はインナー部分をその装備の色で染めた仮表示、武器は簡易グラフィックで表示する。</p>
+    </div>
+  </section>
   </div>
-  <div class="go"><button class="big" id="start">つまずいて出発！</button></div>
+  <nav id="tabBar" aria-label="拠点のメニュー">
+    <button data-tab="home"><i aria-hidden="true">🏠</i>ホーム</button>
+    <button data-tab="stage"><i aria-hidden="true">🚩</i>ステージ</button>
+    <button data-tab="up"><i aria-hidden="true">💪</i>強化</button>
+    <button data-tab="eq"><i aria-hidden="true">⚔️</i>装備</button>
+    <button data-tab="gacha"><i aria-hidden="true">🎀</i>ガチャ</button>
+    <button data-tab="rec"><i aria-hidden="true">📖</i>記録</button>
+  </nav>
 </div>
 
 <style>
