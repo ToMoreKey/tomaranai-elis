@@ -64,11 +64,13 @@ def run_page(pg, url, key, dev=False):
         if done:
             break
     check('チュートリアル完了', bool(done))
-    talk = False
+    talk = False; revive = False
     for _ in range(900):   # 操作しなければいずれ止まる（ボスまで行ったら掛け合いをスキップ）
         pg.wait_for_timeout(100)
         if pg.evaluate("document.querySelector('#story').classList.contains('on')"):
             talk = True; pg.evaluate("document.querySelector('#storySkip').click()")
+        if pg.evaluate("document.querySelector('#reviveOv').classList.contains('on')"):
+            revive = True; pg.evaluate("document.querySelector('#reviveNo').click()")
         if pg.evaluate("document.querySelector('#result').classList.contains('on')"):
             break
     check('リザルト表示', pg.evaluate("document.querySelector('#result').classList.contains('on')"))
@@ -76,7 +78,7 @@ def run_page(pg, url, key, dev=False):
         check('ボス前の掛け合いが出てスキップできる', True)
     check('実績「はじめの一転がり」が達成される', 'run1' in pg.evaluate(f"()=>JSON.parse(localStorage.getItem('{key}')).ach"))
     pg.click('#toShop'); pg.wait_for_timeout(400)
-    check('あそびかたの選択が出る（ステージ1未クリアはエンドレス・デイリーが無効）', pg.evaluate("document.querySelectorAll('#mList [data-mode]').length==3&&document.querySelector('[data-mode=endless]').disabled"))
+    check('あそびかたの選択が出る（ステージ1未クリアはエンドレス・デイリーが無効）', pg.evaluate("document.querySelectorAll('#mList [data-mode]').length==4&&document.querySelector('[data-mode=endless]').disabled"))
     pg.evaluate("document.querySelector('#openDex').click()"); pg.wait_for_timeout(300)
     check('図鑑が開く', pg.evaluate("document.querySelector('#panel').classList.contains('on')&&document.querySelectorAll('[data-dex]').length==16"))
     pg.evaluate("document.querySelector('#panelClose').click()"); pg.evaluate("document.querySelector('#openAch').click()"); pg.wait_for_timeout(300)
@@ -94,6 +96,20 @@ def run_page(pg, url, key, dev=False):
             if i % 4 == 0:
                 pg.mouse.move(195, 600); pg.mouse.down(); pg.mouse.move(120 + (i * 37) % 160, 600, steps=4); pg.mouse.up()
     check('全ステージ・エンドレスを走ってもエラーなし', not errs, ' / '.join(errs[:3]))
+    # 一時停止・のんびり・ミッション・PWA
+    sweep.update(mode='relax', stage=1, coins=0)
+    pg.evaluate(f"s=>localStorage.setItem('{key}',JSON.stringify(s))", sweep); pg.reload(); pg.wait_for_timeout(800)
+    check('ミッションが3つ出る', pg.evaluate("document.querySelectorAll('#misList .mis > div').length==3"))
+    check('音量スライダー（拠点）', pg.evaluate("document.querySelectorAll('#shop [data-vol]').length==2"))
+    pg.evaluate("document.querySelector('#panel').classList.remove('on');document.querySelector('#start').click()"); pg.wait_for_timeout(2500)
+    pg.evaluate("document.querySelector('#pauseBtn').click()"); pg.wait_for_timeout(300)
+    check('一時停止できる', pg.evaluate("document.querySelector('#pauseOv').classList.contains('on')"))
+    pg.evaluate("document.querySelector('#resumeBtn').click()"); pg.wait_for_timeout(300)
+    check('一時停止から再開できる', not pg.evaluate("document.querySelector('#pauseOv').classList.contains('on')"))
+    pg.wait_for_timeout(1500); pg.evaluate("document.querySelector('#pauseBtn').click()"); pg.wait_for_timeout(200); pg.evaluate("document.querySelector('#quitBtn').click()"); pg.wait_for_timeout(1200)
+    check('のんびりを途中で終えてリザルト', pg.evaluate("document.querySelector('#result').classList.contains('on')") and 'のんびり' in pg.inner_text('#rTitle'))
+    check('manifest と sw.js がある', pg.evaluate("fetch('manifest.webmanifest').then(r=>r.ok)") and pg.evaluate("fetch('sw.js').then(r=>r.ok)"))
+    check('一時停止後もエラーなし', not errs, ' / '.join(errs[:3]))
 
 
 def main():

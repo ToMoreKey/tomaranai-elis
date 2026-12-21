@@ -35,10 +35,10 @@ function bossHit(B){
  if(dmg>=B.guard&&R.v>=(B.minV||0)){
   B.hp-=dmg;R.combo++;R.score+=Math.round(dmg*5);R.maxCombo=Math.max(R.maxCombo,R.combo);
   burst(B.x,B.y+B.r*.5,'#fff',16,420);txt(B.x,B.y+B.r,Math.round(dmg)+' ダメージ','#ffd23f',24);
-  SE.bossHit();if(S.pico)SE.pico();
+  SE.bossHit();if(S.pico)SE.pico();shake(5,.15);hitstop(.06);
   if(B.cushion){R.v*=.8;txt(R.ex,EY-ES*.7,'ぽよーん！','#fff',24)}else R.v=Math.min(D.top*1.2,R.v+30);
   if(B.hp<=0){B.hp=0;B.ph='dead';B.fly={vx:rnd(-40,40),vy:-900*U,s:1,a:0,va:rnd(-6,6)};
-   R.clear=1;R.kills++;R.score+=2000*ST.id;R.bossT=R.t-R.bossT0;dexKill('boss_'+B.kind);R.coins+=B.gold*D.mult*ST.coin;R.end=2.4;cutin('とどめっ！','#ffb02e');SE.kill();txt(W/2,H*.42,'撃破！','#ffd23f',42)}
+   R.clear=1;R.kills++;R.score+=2000*ST.id;shake(14,.6);hitstop(.28);R.bossT=R.t-R.bossT0;dexKill('boss_'+B.kind);R.coins+=B.gold*D.mult*ST.coin;R.end=2.4;cutin('とどめっ！','#ffb02e');SE.kill();txt(W/2,H*.42,'撃破！','#ffd23f',42)}
  }else{R.v*=.5;burst(B.x,B.y+B.r*.5,'#c9d6e3',10,260);hurt('ガキーン！');SE.bounce();txt(B.x,B.y+B.r,R.v<(B.minV||0)?'スピード不足！':'かたい！','#fff',22)}
 }
 const OBS={rock:['#9aa0a6','ゴツン！'],crate:['#b07a45','バキッ！'],cow:['#fff','モォ〜！'],shell:['#555','ドカン！'],

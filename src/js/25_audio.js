@@ -1,18 +1,20 @@
 // ===== 効果音・振動（音声ファイルは使わずWebAudioで合成）=====
 const AU={ctx:null,master:null,roll:null,rollGain:null,rollFilter:null};
+const seVol=()=>sv.opt.sev??.8;   // 効果音の音量（0〜1）。0なら鳴らさない
+function seApplyVol(){if(AU.master)AU.master.gain.setTargetAtTime(.55*seVol(),AU.ctx.currentTime,.05)}
 function audioInit(){
- if(!AU.ctx){try{const C=window.AudioContext||window.webkitAudioContext;AU.ctx=new C();AU.master=AU.ctx.createGain();AU.master.gain.value=.55;AU.master.connect(AU.ctx.destination)}catch(e){AU.ctx=null}}
+ if(!AU.ctx){try{const C=window.AudioContext||window.webkitAudioContext;AU.ctx=new C();AU.master=AU.ctx.createGain();AU.master.gain.value=.55*seVol();AU.master.connect(AU.ctx.destination)}catch(e){AU.ctx=null}}
  if(AU.ctx&&AU.ctx.state==='suspended')AU.ctx.resume().catch(()=>{});
 }
 function tone(f,dur,type='square',vol=.2,slide=0,delay=0){
- const a=AU.ctx;if(!a||!sv.opt.se)return;const t=a.currentTime+delay,o=a.createOscillator(),g=a.createGain();
+ const a=AU.ctx;if(!a||!(seVol()>0))return;const t=a.currentTime+delay,o=a.createOscillator(),g=a.createGain();
  o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,f*slide),t+dur);
  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(AU.master);o.start(t);o.stop(t+dur+.03);
 }
 let NOISE=null;
 function noiseBuf(){if(!NOISE){const a=AU.ctx,n=a.sampleRate*1;NOISE=a.createBuffer(1,n,a.sampleRate);const d=NOISE.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1}return NOISE}
 function noise(dur,vol=.3,freq=800,delay=0){
- const a=AU.ctx;if(!a||!sv.opt.se)return;const t=a.currentTime+delay,s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();
+ const a=AU.ctx;if(!a||!(seVol()>0))return;const t=a.currentTime+delay,s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();
  s.buffer=noiseBuf();f.type='lowpass';f.frequency.value=freq;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
  s.connect(f);f.connect(g);g.connect(AU.master);s.start(t);s.stop(t+dur+.03);
 }
@@ -49,6 +51,6 @@ function rollStart(){
 function rollUpdate(v,top,on){
  if(!AU.roll)return;const t=AU.ctx.currentTime,k=Math.min(1.3,v/Math.max(1,top));
  AU.rollFilter.frequency.setTargetAtTime(90+k*420,t,.08);
- AU.rollGain.gain.setTargetAtTime(on&&sv.opt.se?.06+k*.12:0,t,.08);
+ AU.rollGain.gain.setTargetAtTime(on&&seVol()>0?.06+k*.12:0,t,.08);
 }
 function rollStop(){if(AU.roll){try{AU.roll.stop()}catch(e){}AU.roll=null}}

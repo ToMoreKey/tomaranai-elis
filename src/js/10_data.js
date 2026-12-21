@@ -45,11 +45,11 @@ const STORY=[
  {img:'assets/story/op_05.webp',who:'エリス',text:'わわわっ!? と、止まらないーーっ！',dx:'3%',dy:'2%'},
  {img:'assets/story/op_06.webp',who:'',text:'世界は、魔王城までずっと下り坂。こうして、止まらない冒険が始まった。',dx:'0',dy:'3%'}];
 const KEY='elis-mvp-v1';
-const DEF={coins:0,L:{atk:0,spd:0,cute:0},own:['branch','traveler','none'],w:'branch',a:'traveler',acc:'none',best:0,stage:1,cleared:0,tut:0,seenOP:0,opt:{se:1,vib:1},
+const DEF={coins:0,L:{atk:0,spd:0,cute:0},own:['branch','traveler','none'],w:'branch',a:'traveler',acc:'none',best:0,stage:1,cleared:0,tut:0,seenOP:0,opt:{se:1,vib:1,sev:.8,bgm:.5},
  mode:'stage',stars:{},stat:{dist:0,kills:0,runs:0,combo:0,winds:0},dex:{},ach:[],title:'',endBest:0,daily:{day:'',done:0,count:0},talk:{},seenED:0,bestScore:0};
 let sv=null;
 try{sv=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-sv=Object.assign(JSON.parse(JSON.stringify(DEF)),sv||{});sv.opt=Object.assign({se:1,vib:1},sv.opt||{});
+sv=Object.assign(JSON.parse(JSON.stringify(DEF)),sv||{});sv.opt=Object.assign({se:1,vib:1,sev:.8,bgm:.5},sv.opt||{});if(sv.opt.se===0){sv.opt.sev=0;sv.opt.se=1}
 sv.stat=Object.assign({},DEF.stat,sv.stat||{});sv.daily=Object.assign({},DEF.daily,sv.daily||{});if(!sv.own.includes('none'))sv.own.push('none');
 // 既存のセーブ（チュートリアル導入前）で遊んだ人には、チュートリアルを出さない
 try{if(sv.best>0&&!('tut' in (JSON.parse(localStorage.getItem(KEY)||'{}')||{})))sv.tut=1}catch(e){}

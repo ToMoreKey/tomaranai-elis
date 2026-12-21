@@ -19,6 +19,7 @@ function renderExtra(){
  const dd=open?dailyToday():null;
  const modes=[['stage','ステージ','ボスを倒して先へ進む'],
   ['endless','エンドレス',open?`ボスなし・どこまで転がれるか（記録 ${sv.endBest} m）`:'ステージ1クリアで解放'],
+  ['relax','のんびり',open?'ダメージなし・止まらない・景色がめぐる（ゴールド0.3倍）':'ステージ1クリアで解放'],
   ['daily','デイリー',open?`ステージ${dd.stage}＋「${dd.mod.name}」：${dd.mod.desc}・${sv.daily.done?'今日はクリア済み ✓':'クリアで +'+Math.round(dd.gold*STAGES[dd.stage-1].coin)+' G'}`:'ステージ1クリアで解放']];
  $('#mList').innerHTML=modes.map(([id,n,d])=>`<button class="chip${sv.mode===id?' eq':''}" data-mode="${id}" ${id!=='stage'&&!open?'disabled style="opacity:.5"':''}>${n}<em>${d}</em></button>`).join('');
  $('#stageBox').hidden=sv.mode!=='stage';

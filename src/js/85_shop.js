@@ -3,7 +3,7 @@ function renderShop(){
  const s=stats(),d=derive(s);
  $('#coinPill').textContent=sv.coins+' G';
  {const t=ACHS.find(a=>a.id===sv.title);$('#titleTxt').textContent=t?'称号「'+t.name+'」':'拠点（強化と着せ替え）'}
- renderExtra();
+ renderExtra();renderQuality();
  $('#bestTxt').textContent=(sv.cleared>=STAGES.length?'全ステージクリア！ ':'')+(sv.best?`ベスト記録 ${sv.best} m・ベストスコア ${(sv.bestScore||0).toLocaleString()} pt`:'まずは一回転がってみよう');
  const rows=[['atk','攻撃力',s.atk,'敵を吹き飛ばす基礎威力'],['spd','スピード',s.spd,`最高速 ${d.top}・減速耐性 ${Math.round(d.keep*100)}%`],['cute','かわいさ',s.cute,`おひねり ×${d.mult.toFixed(2)}・応援${s.cute>=10?'＋回復':''}`]];
  $('#stats').innerHTML=rows.map(([k,n,v,desc])=>{const c=upCost(sv.L[k]);return`<div class="row"><b>${n} ${v}</b><span>Lv${sv.L[k]}・${desc}</span><button class="up" data-up="${k}" ${sv.coins<c?'disabled':''}>強化 ${c}G</button></div>`}).join('');
@@ -14,7 +14,7 @@ function renderShop(){
  $('#sList').innerHTML=STAGES.map(st=>{const open=st.id<=sv.cleared+1,on=sv.stage===st.id;
   const sr=starsOf(st.id).map(x=>x?'★':'☆').join('');
   return`<button class="chip${on?' eq':''}" data-st="${st.id}" ${open?'':'disabled style="opacity:.5"'}>${st.id}. ${st.name}${open?' <span style="color:#e0a000">'+sr+'</span>':''}<em>${!open?'前のステージをクリアで解放':sv.cleared>=st.id?'クリア済み・ボス '+BOSSES[st.boss].name:'ボスまで '+st.bossAt+' m'}</em></button>`}).join('');
- $('#optList').innerHTML=[['se','効果音'],['vib','振動（対応端末のみ）']].map(([k,n])=>`<button class="chip${sv.opt[k]?' eq':''}" data-opt="${k}">${n}<em>${sv.opt[k]?'ON':'OFF'}</em></button>`).join('');
+ $('#optList').innerHTML=[['vib','振動（対応端末のみ）']].map(([k,n])=>`<button class="chip${sv.opt[k]?' eq':''}" data-opt="${k}">${n}<em>${sv.opt[k]?'ON':'OFF'}</em></button>`).join('');
  $('#wList').innerHTML=WEAPONS.map(x=>chip(x,'w')).join('');
  $('#aList').innerHTML=ARMORS.map(x=>chip(x,'a')).join('');
 }

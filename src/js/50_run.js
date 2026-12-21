@@ -3,14 +3,16 @@ let state='shop',R=null,S=null,D=null,ST=STAGES[(sv.stage||1)-1]||STAGES[0];
 const rnd=(a,b)=>a+Math.random()*(b-a);
 function newRun(){
  const mode=sv.cleared>=1?sv.mode:'stage',dd=mode==='daily'?dailyToday():null;
- ST=mode==='endless'?STAGES[0]:dd?STAGES[dd.stage-1]:(STAGES[sv.stage-1]||STAGES[0]);S=stats();D=derive(S);compose();
+ ST=mode==='endless'||mode==='relax'?STAGES[0]:dd?STAGES[dd.stage-1]:(STAGES[sv.stage-1]||STAGES[0]);S=stats();D=derive(S);compose();
  const cx=W/2;
  const tut=mode==='stage'&&!sv.tut&&ST.id===1;
- R={score:0,nears:0,healAt:4000,mode,daily:dd,mod:dd?dd.mod.id:'',d0:0,seg:0,hits:0,winds:0,bossT:0,coinP:.28,foeHp:1,tut:tut?{step:0,t:0,moved:0,spawned:0}:null,v:0,dist:0,hp:S.hp,hpMax:S.hp,coins:0,kills:0,combo:0,inv:0,ex:cx,tx:cx,rot:0,objs:[],parts:[],texts:[],next:340,cheer:rnd(2,4),t:0,intro:1.1,trail:[],flash:0,end:0,scroll:0,maxCombo:0,boss:null,windT:0,clear:0};
+ R={pu:{},shield:0,puGot:0,puAt:6000,revived:0,nohitD:null,coinPop:0,weather:'',score:0,nears:0,healAt:4000,mode,daily:dd,mod:dd?dd.mod.id:'',d0:0,seg:0,hits:0,winds:0,bossT:0,coinP:.28,foeHp:1,tut:tut?{step:0,t:0,moved:0,spawned:0}:null,v:0,dist:0,hp:S.hp,hpMax:S.hp,coins:0,kills:0,combo:0,inv:0,ex:cx,tx:cx,rot:0,objs:[],parts:[],texts:[],next:340,cheer:rnd(2,4),t:0,intro:1.1,trail:[],flash:0,end:0,scroll:0,maxCombo:0,boss:null,windT:0,clear:0};
  // デイリーの「しばり」とエンドレスの補正
  if(dd){D.mult*=dd.mod.coin;if(R.mod==='glass')R.hp=R.hpMax=1;if(R.mod==='turbo'){D.top*=1.3;D.acc*=1.6}if(R.mod==='rain')R.coinP=.55;if(R.mod==='tough')R.foeHp=1.5}
  if(mode==='endless')D.mult*=ENDLESS.coin;
- state='run';$('#shop').classList.remove('on');$('#result').classList.remove('on');
+ if(mode==='relax')D.mult*=.3;   // のんびり：ダメージなし・ずっと転がれる。ゴールドは0.3倍
+ D.mult*=misMult();               // ミッションランクのゴールド倍率
+ state='run';$('#shop').classList.remove('on');$('#result').classList.remove('on');$('#panel').classList.remove('on');
  audioInit();rollStart();SE.trip();
 }
 // 障害物の予告：列を画面の上に WARN 秒ぶん離して置き、画面に入るまで、来る場所に「！」を点滅させて
@@ -23,6 +25,9 @@ function spawnRowWarn(){
  if(R.hp<R.hpMax&&R.dist>=R.healAt){const nl=5,lw=(road.r-road.l)/nl,used=R.objs.slice(n).map(o=>Math.floor((o.x-road.l)/lw));
   const free=[...Array(nl).keys()].filter(i=>!used.includes(i));
   if(free.length){const i=free[Math.floor(Math.random()*free.length)];R.objs.push({k:'heart',x:road.l+(i+.5)*lw,y:-40,r:ES*.2});R.healAt=R.dist+rnd(6000,9000)}}
+ // パワーアップ：225〜350mごと（最初は150m）に、空いているレーンに置く
+ if(R.dist>=R.puAt){const nl=5,lw=(road.r-road.l)/nl,used=R.objs.slice(n).map(o=>Math.floor((o.x-road.l)/lw)),free=[...Array(nl).keys()].filter(i=>!used.includes(i));
+  if(free.length){const i=free[Math.floor(Math.random()*free.length)];R.objs.push({k:'pu',type:puPick(),x:road.l+(i+.5)*lw,y:-40,r:ES*.24});R.puAt=R.dist+rnd(9000,14000)}}
  for(let i=n;i<R.objs.length;i++){const o=R.objs[i];o.y-=lift;if(HAZ.has(o.k)){o.warn=lift;haz=true}}
  if(haz&&R.t-(R.beepT||-9)>.5){R.beepT=R.t;SE.warn()}
 }

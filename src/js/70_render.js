@@ -25,6 +25,7 @@ function drawObj(o){
  ctx.save();ctx.translate(o.x,o.y);
  if(o.fly){ctx.rotate(o.fly.a);ctx.scale(o.fly.s,o.fly.s)}
  const r=o.r;ctx.lineWidth=3;ctx.strokeStyle=INK;ctx.lineJoin='round';
+ if(o.k==='pu'){drawPU(o);ctx.restore();return}
  if(o.k==='rock'){ctx.beginPath();for(let i=0;i<8;i++){const a=i/8*7,rr=r*(i%2?.85:1);ctx.lineTo(Math.cos(a)*rr,Math.sin(a)*rr*.8)}ctx.closePath();ctx.fillStyle='#9aa0a6';ctx.fill();ctx.stroke();
   ctx.fillStyle='#c5cad0';ctx.beginPath();ctx.ellipse(-r*.3,-r*.3,r*.25,r*.15,0,0,7);ctx.fill()}
  else if(o.k==='crate'){ctx.fillStyle='#c48a4f';ctx.fillRect(-r,-r,2*r,2*r);ctx.strokeRect(-r,-r,2*r,2*r);ctx.beginPath();ctx.moveTo(-r,-r);ctx.lineTo(r,r);ctx.moveTo(r,-r);ctx.lineTo(-r,r);ctx.stroke()}
@@ -180,14 +181,16 @@ function drawHUD(){
  ctx.font='800 26px "M PLUS Rounded 1c",sans-serif';ctx.textBaseline='top';ctx.lineJoin='round';
  const out=(s,x,y,al='left',c='#fff')=>{ctx.textAlign=al;ctx.lineWidth=6;ctx.strokeStyle=INK;ctx.strokeText(s,x,y);ctx.fillStyle=c;ctx.fillText(s,x,y)};
  out(m+' m',14,12);
- out(Math.floor(R.coins)+' G',W-14,12,'right','#ffd23f');
- {ctx.save();ctx.font='800 15px "M PLUS Rounded 1c",sans-serif';out(curScore().toLocaleString()+' pt',W-14,42,'right','#fff');ctx.restore()}
+ if(R.coinPop>0){ctx.save();const k=1+R.coinPop*1.4;ctx.translate(W-14,12);ctx.scale(k,k);ctx.translate(-(W-14),-12);out(Math.floor(R.coins)+' G',W-14,12,'right','#ffd23f');ctx.restore()}
+ else out(Math.floor(R.coins)+' G',W-14,12,'right','#ffd23f');
+ if(R.mode!=='relax'){ctx.save();ctx.font='800 15px "M PLUS Rounded 1c",sans-serif';out(curScore().toLocaleString()+' pt',W-14,42,'right','#fff');ctx.restore()}
  if(R.boss&&!R.boss.gone){const B=R.boss,bx=W*.24,bw=W*.52;ctx.fillStyle='#0006';ctx.beginPath();ctx.roundRect(bx,66,bw,12,6);ctx.fill();
   ctx.fillStyle='#ff5c8a';ctx.beginPath();ctx.roundRect(bx,66,Math.max(0,bw*B.hp/B.max),12,6);ctx.fill();
   ctx.font='800 14px "M PLUS Rounded 1c",sans-serif';ctx.textBaseline='bottom';out(B.name,W/2,64,'center');
   if(B.minV){ctx.textBaseline='top';out('必要スピード '+B.minV,W/2,82,'center',R.v>=B.minV?'#ffd23f':'#ff9b9b')}}
  else if(!R.boss){ctx.font='800 14px "M PLUS Rounded 1c",sans-serif';ctx.textBaseline='top';
-  if(R.mode==='endless')out('エンドレス　ベスト '+sv.endBest+' m',W/2,20,'center');
+  if(R.mode==='relax')out('のんびり　（II で終わる）',W/2,20,'center');
+  else if(R.mode==='endless')out('エンドレス　ベスト '+sv.endBest+' m',W/2,20,'center');
   else out('ボスまで '+Math.max(0,ST.bossAt-m)+' m',W/2,20,'center');
   if(R.daily)out('デイリー：'+R.daily.mod.name,W/2,40,'center','#ffd23f')}
  ctx.font='800 26px "M PLUS Rounded 1c",sans-serif';ctx.textBaseline='top';
@@ -198,7 +201,7 @@ function drawHUD(){
  ctx.fillStyle=k>.7?'#ff5c8a':k>.37?'#ffd23f':'#8fd3ff';ctx.beginPath();ctx.roundRect(14,gy,Math.max(16,gw*k),16,8);ctx.fill();
  ctx.font='800 14px "M PLUS Rounded 1c",sans-serif';ctx.textBaseline='bottom';out('いきおい '+Math.round(R.v),16,gy-2);
  if(R.combo>1){ctx.font='800 20px "M PLUS Rounded 1c",sans-serif';out(R.combo+' COMBO',W-14,gy-2,'right','#ffd23f')}
- if(R.intro>0){ctx.font='800 34px "M PLUS Rounded 1c",sans-serif';ctx.textBaseline='middle';out('つまずいた！',W/2,H*.4,'center','#fff');ctx.font='800 18px "M PLUS Rounded 1c",sans-serif';out(R.mode==='endless'?'エンドレス　どこまで転がれるかな':R.daily?'デイリー：ステージ'+ST.id+'＋'+R.daily.mod.name:'ステージ'+ST.id+'　'+ST.name,W/2,H*.4-44,'center','#ffd23f');
+ if(R.intro>0){ctx.font='800 34px "M PLUS Rounded 1c",sans-serif';ctx.textBaseline='middle';out('つまずいた！',W/2,H*.4,'center','#fff');ctx.font='800 18px "M PLUS Rounded 1c",sans-serif';out(R.mode==='relax'?'のんびり　景色を楽しもう':R.mode==='endless'?'エンドレス　どこまで転がれるかな':R.daily?'デイリー：ステージ'+ST.id+'＋'+R.daily.mod.name:'ステージ'+ST.id+'　'+ST.name,W/2,H*.4-44,'center','#ffd23f');
   if(!R.tut){ctx.font='800 16px "M PLUS Rounded 1c",sans-serif';out('どこを触っても左右ドラッグで移動',W/2,H*.4+36,'center','#fff')}}
 }
 // 障害物の予告マーク（まだ画面の上にいる障害物の位置に「！」）
@@ -222,14 +225,16 @@ function drawWarn(){
   ctx.fillStyle=INK;ctx.font=`800 ${Math.round(s*1.1)}px "M PLUS Rounded 1c",sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('!',0,s*.2);
   ctx.restore()}
 }
-function render(){
+function render(dt=0){
  if(state==='mini'&&MG){drawMini();return}
+ const[sx,sy]=R&&state!=='shop'?shakeOffset(dt):[0,0];ctx.save();ctx.translate(sx,sy);
  drawBG();
- if(!R)return;
+ if(!R){ctx.restore();return}
  for(const p of R.parts)if(p.world){ctx.globalAlpha=1-p.t/p.life;heart(ctx,p.x,p.y,p.r/7,p.c);ctx.globalAlpha=1}
  if(R.intro>.4){ctx.fillStyle='#9aa0a6';ctx.beginPath();ctx.ellipse(R.ex,EY-ES*.6+(1.1-R.intro)*200*U,8,6,0,0,7);ctx.fill()}
  for(const o of R.objs)if(!o.fly)drawObj(o);
  if(ST.id!==3)drawBoss();
+ drawPUAura();
  drawElis();
  for(const o of R.objs)if(o.fly)drawObj(o);
  for(const p of R.parts){if(p.world)continue;const a=1-p.t/p.life;ctx.globalAlpha=a;
@@ -239,9 +244,11 @@ function render(){
  if(ST.id===3){const cy=EY-H*.12,g=ctx.createRadialGradient(R.ex,cy,H*.1,R.ex,cy,H*.48);g.addColorStop(0,'rgba(12,10,18,0)');g.addColorStop(1,'rgba(12,10,18,.94)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
   for(const o of R.objs)if(o.k==='coin'||o.k==='rail'||o.k==='heart'){ctx.fillStyle='#ffd23f55';ctx.beginPath();ctx.arc(o.x,o.y,4,0,7);ctx.fill()}
   drawBoss()}
+ drawSky();drawSpeedLines();
+ ctx.restore();
  if(R.flash>0){ctx.fillStyle=`rgba(255,80,80,${R.flash})`;ctx.fillRect(0,0,W,H)}
  drawWarn();
- drawHUD();
+ drawHUD();drawPUHud();
  drawTut();
  drawCut();
 }

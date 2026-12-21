@@ -23,6 +23,7 @@ JS_ORDER = [
     'js/12_content.js',
     'js/20_procedural_art.js',
     'js/25_audio.js',
+    'js/26_bgm.js',
     'js/30_art.js',
     'js/40_screen.js',
     'js/50_run.js',
@@ -33,6 +34,7 @@ JS_ORDER = [
     'js/82_mini.js',
     'js/85_shop.js',
     'js/86_extra.js',
+    'js/88_quality.js',
     'js/90_input.js',
     'js/95_loop.js',
 ]
@@ -76,7 +78,40 @@ def main():
     out = args[0] if args else os.path.join(ROOT, 'index.html')
     html = build(variant)
     open(out, 'w', encoding='utf-8', newline='\n').write(html)
+    write_pwa(os.path.dirname(os.path.abspath(out)), variant, html)
     print(f'built {variant}: {out} ({len(html):,} bytes)')
+
+
+def write_pwa(d, variant, html):
+    """ホーム画面に追加（PWA）用の manifest と service worker を index.html の隣に書く。
+    service worker のキャッシュ名に index.html の中身のハッシュを入れ、更新したら古いキャッシュを捨てる"""
+    import hashlib, json
+    test = variant == 'dev'
+    man = {'name': ('[TEST] ' if test else '') + '止まらないエリス！', 'short_name': ('TEST ' if test else '') + 'エリス',
+           'start_url': './', 'scope': './', 'display': 'standalone', 'orientation': 'portrait',
+           'background_color': '#2f6b45', 'theme_color': '#2f6b45', 'lang': 'ja',
+           'icons': [{'src': 'assets/icon/icon-192.png', 'sizes': '192x192', 'type': 'image/png'},
+                     {'src': 'assets/icon/icon-512.png', 'sizes': '512x512', 'type': 'image/png'},
+                     {'src': 'assets/icon/icon-512-maskable.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'}]}
+    open(os.path.join(d, 'manifest.webmanifest'), 'w', encoding='utf-8', newline='\n').write(json.dumps(man, ensure_ascii=False, indent=1))
+    have = []
+    for dd, _, fs in os.walk(os.path.join(ROOT, 'assets')):
+        for f in fs:
+            have.append(os.path.relpath(os.path.join(dd, f), ROOT).replace(os.sep, '/'))
+    ver = hashlib.sha1(html.encode('utf-8')).hexdigest()[:10]
+    sw = '''// ビルドで自動生成（tools/build.py）。直接編集しない
+const CACHE='elis-%(ver)s';
+const PRE=%(pre)s;
+self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(PRE)).then(()=>self.skipWaiting()))});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('elis-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
+// ページ本体は「ネット優先（だめならキャッシュ）」、画像などは「キャッシュ優先」
+self.addEventListener('fetch',e=>{
+ const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin)return;
+ if(e.request.mode==='navigate'){e.respondWith(fetch(e.request).then(r=>{const c=r.clone();caches.open(CACHE).then(x=>x.put('./',c));return r}).catch(()=>caches.match('./')));return}
+ e.respondWith(caches.match(e.request).then(h=>h||fetch(e.request).then(r=>{if(r.ok){const c=r.clone();caches.open(CACHE).then(x=>x.put(e.request,c))}return r})));
+});
+''' % {'ver': ver, 'pre': json.dumps(['./', 'manifest.webmanifest'] + sorted(have), ensure_ascii=False)}
+    open(os.path.join(d, 'sw.js'), 'w', encoding='utf-8', newline='\n').write(sw)
 
 
 if __name__ == '__main__':

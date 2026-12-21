@@ -46,7 +46,11 @@ function nearMiss(o){
 }
 function hurt(msg){
  if(R.inv>0)return;
+ if(useShield())return;
+ if(R.mode==='relax'){R.inv=.6;txt(R.ex,EY-ES*.6,'ぽよん','#fff',22);shake(3,.12);return}   // のんびり：ダメージなし
  R.hp--;R.hits++;R.inv=.9;R.combo=0;R.flash=.25;txt(R.ex,EY-ES*.6,msg,'#ffd23f',24);
+ if(R.nohitD===null)R.nohitD=R.dist/40;
+ shake(9,.28);hitstop(.07);
 }
 function step(dt){
  R.t+=dt;
@@ -57,7 +61,8 @@ function step(dt){
   if(R.tut)R.v=Math.min(260,Math.max(200,R.v+D.acc*dt));
   else if(R.v<top)R.v=Math.min(top,R.v+D.acc*dt);else if(R.windT<=0)R.v=Math.max(top,R.v-140*dt);
   if(ST.id===5)R.v-=45*dt;
-  if((R.v<70||R.hp<=0)&&!R.tut){R.end=1.2;txt(R.ex,EY-ES,'ストップ…','#fff',30);SE.stop()}
+  if(R.mode==='relax')R.v=Math.max(R.v,230);  // のんびり：止まらない（終わるときは一時停止から）
+  else if((R.v<70||R.hp<=0)&&!R.tut){if(offerRevive())return;R.end=1.2;txt(R.ex,EY-ES,'ストップ…','#fff',30);SE.stop()}
  }
  const mv=R.v*U*dt;R.dist+=R.v*dt;R.scroll+=mv;
  R.ex+=(R.tx-R.ex)*Math.min(1,dt*16);
@@ -65,13 +70,15 @@ function step(dt){
  if(Math.floor(R.rot/Math.PI)!==hr&&R.end<=0)tone(70+Math.min(R.v,900)*.07,.05,'triangle',.07);
  rollUpdate(R.v,D.top,R.end<=0);
  if(!R.cutFast&&!R.tut&&R.intro<=0&&R.end<=0&&R.v>=D.top*.85){R.cutFast=1;cutin('いっけぇーー！','#ff5c8a')}
- R.inv=Math.max(0,R.inv-dt);R.windT=Math.max(0,R.windT-dt);R.flash=Math.max(0,R.flash-dt);
+ R.inv=Math.max(0,R.inv-dt);R.windT=Math.max(0,R.windT-dt);R.flash=Math.max(0,R.flash-dt);stepPU(dt);R.coinPop=Math.max(0,R.coinPop-dt);
  R.trail.unshift({x:R.ex,rot:R.rot});R.trail.length=Math.min(R.trail.length,6);
  if(R.tut){stepTut(dt)}
  else if(R.end<=0&&R.intro<=0)while(R.dist>=R.next)spawnRowWarn();
  if(R.mode==='endless'){ // エンドレス：400mごとに次の景色へ（最後は魔王城のまま、どんどん難しく）
-  if(R.end<=0&&R.seg<STAGES.length-1&&R.dist/40>=(R.seg+1)*ENDLESS.seg){R.seg++;ST=STAGES[R.seg];R.d0=R.dist;
+  if(R.end<=0&&R.seg<STAGES.length-1&&R.dist/40>=(R.seg+1)*ENDLESS.seg){R.seg++;ST=STAGES[R.seg];R.d0=R.dist;R.weather=weatherFor(R.seg+Math.floor(Math.random()*3));
    txt(W/2,H*.36,'エリア '+(R.seg+1)+'　'+ST.name,'#ffd23f',24);SE.step()}}
+ else if(R.mode==='relax'){ // のんびり：400mごとに景色がめぐる（難しさは上がらない）
+  const sg=Math.floor(R.dist/40/ENDLESS.seg);if(sg!==R.seg){R.seg=sg;ST=STAGES[sg%STAGES.length];R.d0=R.dist;R.weather=weatherFor(sg);txt(W/2,H*.36,ST.name,'#ffd23f',24)}}
  else if(!R.tut&&!R.boss&&R.end<=0&&R.intro<=0&&R.dist/40>=ST.bossAt){
   if(R.mode==='stage'&&!sv.talk[ST.boss+'_pre']){bossTalk(ST.boss);return}
   startBoss()}
@@ -93,28 +100,31 @@ function step(dt){
   if(o.vx3){o.x+=o.vx3*dt;if(o.x<road.l+o.r||o.x>road.r-o.r){o.vx3*=-1;o.x=Math.max(road.l+o.r,Math.min(road.r-o.r,o.x))}}
   if(o.y>H+80){o.dead=1;continue}
   if(!o.seen&&o.y>0){o.seen=1;if(DEXK.has(o.k))dexSeen(o.k)}
-  if(S.magnet&&o.k==='coin'&&R.end<=0){const mx=R.ex-o.x,my=EY-o.y,md=Math.hypot(mx,my);if(md<ES*2.4&&md>1){const sp=Math.min(md,560*U*dt);o.x+=mx/md*sp;o.y+=my/md*sp}}
+  if((S.magnet||R.pu.magnet>0)&&o.k==='coin'&&R.end<=0){const mx=R.ex-o.x,my=EY-o.y,md=Math.hypot(mx,my);if(md<ES*(R.pu.magnet>0?5:2.4)&&md>1&&o.y>-ES){const sp=Math.min(md,560*U*dt);o.x+=mx/md*sp;o.y+=my/md*sp}}
   if(o.k==='rail'){if(R.end<=0&&Math.abs(o.x-R.ex)<o.r&&EY>o.y&&EY<o.y+o.len){R.v=Math.min(D.top*1.5,R.v+600*dt);R.windT=.4;
-    if(!o.said){o.said=1;txt(R.ex,EY-ES*.7,'トロッコ超加速！','#ffd23f',24);SE.wind()}
+    if(!o.said){o.said=1;R.windsAll=(R.windsAll||0)+1;txt(R.ex,EY-ES*.7,'トロッコ超加速！','#ffd23f',24);SE.wind()}
     if(Math.random()<dt*30)R.parts.push({x:R.ex+rnd(-ER,ER),y:EY+ER*.5,vx:rnd(-80,80),vy:rnd(40,160),t:0,life:.35,c:'#ffd23f',r:3})}continue}
   if(o.hit||R.end>0)continue;
   const dx=o.x-R.ex,dy=o.y-EY,rr=o.r+ER;
   if(o.k==='cow'){const c=cowBox(o),ex=(c.x-R.ex)/(c.rx+ER),ey=(c.y-EY)/(c.ry+ER);if(ex*ex+ey*ey>1){nearMiss(o);continue}}
   else if(dx*dx+dy*dy>rr*rr){nearMiss(o);continue}
-  if(o.k==='wind'){if(!o.used){o.used=1;R.winds++;R.v=Math.min(D.top*1.4,R.v+140);R.windT=1.3*S.wind;txt(R.ex,EY-ES*.7,'追い風！','#8fd3ff',26);SE.wind()}continue}
-  if(o.k==='coin'){o.dead=1;const g=(o.big||1)*D.mult*ST.coin;R.coins+=g;burst(o.x,o.y,'#ffd23f',5,140);txt(o.x,o.y,'+'+g.toFixed(g%1?1:0),'#ffd23f',18);SE.coin()}
+  if(o.k==='wind'){if(!o.used){o.used=1;R.winds++;R.windsAll=(R.windsAll||0)+1;R.v=Math.min(D.top*1.4,R.v+140);R.windT=1.3*S.wind;txt(R.ex,EY-ES*.7,'追い風！','#8fd3ff',26);SE.wind()}continue}
+  if(o.k==='coin'){o.dead=1;const g=(o.big||1)*D.mult*ST.coin*(R.pu.x2>0?2:1);R.coins+=g;burst(o.x,o.y,'#ffd23f',5,140);coinFly(o.x,o.y);txt(o.x,o.y,'+'+g.toFixed(g%1?1:0),'#ffd23f',18);SE.coin()}
+  else if(o.k==='pu'){o.dead=1;getPU(o.type,o.x,o.y)}
   else if(o.k==='heart'){o.dead=1;R.hp=Math.min(R.hpMax,R.hp+1);burst(o.x,o.y,'#ff5c8a',8,160);txt(o.x,o.y,'回復！','#ff5c8a',20);SE.heal()}
   else if(OBS[o.k]){
+   if(R.pu.giant>0){ // 大玉：障害物もまとめて吹き飛ばす
+    o.fly={vx:dx*4+rnd(-80,80),vy:-rnd(700,950)*U,s:1,a:0,va:rnd(-12,12)};o.hit=1;R.score+=50;burst(o.x,o.y,OBS[o.k][0],12,300);txt(o.x,o.y-20,'ドカン！','#fff',22);SE.smash(4);shake(3,.08);continue}
    if(o.k==='cow'||o.k==='stall')o.hit=1;else o.dead=1;
    burst(o.x,o.y,OBS[o.k][0],12,300);
-   if(R.inv<=0){R.v*=o.atk?Math.max(D.keep,.9):D.keep;hurt(OBS[o.k][1]);SE.hit()} // ボスの攻撃は勢いをあまり落とさない
+   if(R.inv<=0){if(useShield()){}else if(R.mode==='relax'){R.v*=.85;hurt()}else{R.v*=o.atk?Math.max(D.keep,.9):D.keep;hurt(OBS[o.k][1]);SE.hit()}} // ボスの攻撃は勢いをあまり落とさない
   }else{ // 敵
-   const dmg=S.atk*(1+R.v/300);
+   const dmg=R.pu.giant>0?1e9:S.atk*(1+R.v/300);
    if(dmg>=o.hp){
     o.fly={vx:dx*4+rnd(-60,60),vy:-rnd(700,950)*U,s:1,a:0,va:rnd(-12,12)};o.hit=1;
     R.kills++;R.combo++;dexKill(o.k);R.score+=100*R.combo;if(S.pico)SE.pico();R.maxCombo=Math.max(R.maxCombo,R.combo);
     R.v=Math.min(top*1.2,R.v+22+R.combo*6);
-    const g=o.gold*D.mult*ST.coin;R.coins+=g;
+    const g=o.gold*D.mult*ST.coin*(R.pu.x2>0?2:1);R.coins+=g;coinFly(o.x,o.y);if(R.combo>=5)shake(2+Math.min(4,R.combo*.2),.08);
     txt(o.x,o.y-20,R.combo>1?R.combo+'コンボ！':'ドカーン！','#fff',R.combo>1?26:24);SE.smash(R.combo);
     burst(o.x,o.y,o.k==='hard'?'#c9d6e3':'#7fe07a',14,380);
    }else{
@@ -126,6 +136,7 @@ function step(dt){
  // かわいさトレイル
  if(S.cute>=6&&Math.random()<dt*(8+S.cute)&&R.v>120)R.parts.push({x:R.ex+rnd(-ER,ER),y:EY+ER*.6,vx:rnd(-30,30),vy:0,t:0,life:1.1,c:Math.random()<.5?'#ff8fb8':'#fff',r:rnd(4,7),heart:1,world:1});
  for(const p of R.parts){p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt+(p.world?mv:0);p.vx*=.96;p.vy*=.96}
+ stepHudParts();
  R.parts=R.parts.filter(p=>p.t<p.life);
  for(const t of R.texts){t.t+=dt;t.y-=40*dt}
  R.texts=R.texts.filter(t=>t.t<1);

@@ -74,7 +74,7 @@ function stepMini(dt){
  if(M.ph==='roll'){                  // 着地しても止まらない：小さく跳ねながら転がっていく
   M.vy+=1500*U*dt;M.ey+=M.vy*dt;if(M.ey>=M.g-ER){M.ey=M.g-ER;M.vy=-Math.abs(M.vy)*.45}
   M.ex+=M.vx*dt;M.rot+=M.vx*dt/(ER*1.1);M.end-=dt;
-  if(M.end<=0){const f=M.done,mu=M.mult;MG=null;f(mu);return}
+  if(M.end<=0){const f=M.done,mu=M.mult,jm=M.fly?M.fly.m:0,nc=M.cnt.perfect;MG=null;f(mu,{jump:jm,nice:nc});return}
  }
  // カメラ：登る間は上へ、飛ぶ間はエリスを左寄りに。着地後は最後だけ止めて、エリスが画面の外へ転がっていく
  if(M.ph==='stack'||M.ph==='climb'){M.camX=Math.max(0,M.ex-W*.45);M.camY=Math.min(0,M.ey-H*.55)}

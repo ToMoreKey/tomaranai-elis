@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>止まらないエリス！ MVP</title>
 <meta name="claude:search" content="縦画面・片手操作の転がりアクションRPGのプレイアブル試作。効果音つき、初回は遊びながら覚えるチュートリアルあり。金髪ツインテールの少女のアニメ調イラストで、拠点では立ち絵の着せ替え、ラン中は丸まって転がる姿とカットイン演出。全5ステージ（草原、鉱山トンネル、王都、魔王城）とボス戦、エンディングまで遊べる。指を左右にドラッグして転がる少女を操作し、障害物を避けながら敵をスピードで吹き飛ばしてコインを集め、拠点で攻撃力・スピード・かわいさを強化して装備を着せ替える。草原の下り坂を舞台にしたポップでコミカルな見た目のランナーゲーム。">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2f6b45">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="止まらないエリス">
+<link rel="apple-touch-icon" href="assets/icon/icon-180.png">
+<link rel="icon" href="assets/icon/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
 <style>
@@ -89,6 +96,10 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
     <h2>防具</h2><div class="chips" id="aList"></div>
     <h2>小物<small style="font-weight:500;font-size:12px;opacity:.7">（見た目だけ）</small></h2><div class="chips" id="xList"></div>
   </div>
+  <div class="sec" id="misSec">
+    <h2>ミッション<small id="misRank" style="font-weight:500;font-size:12px;opacity:.75;margin-left:6px"></small></h2>
+    <div id="misList"></div>
+  </div>
   <div class="sec">
     <h2>コレクション</h2>
     <div class="chips"><button class="chip" id="openDex">図鑑<em id="dexN"></em></button><button class="chip" id="openAch">実績・称号<em id="achN"></em></button><button class="chip" id="openED" hidden>エンディング<em>もう一度見る</em></button></div>
@@ -103,7 +114,10 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
     </div>
     <p class="note">転がり用の素体・防具・武器を中心固定の透過レイヤーとして重ね、装備変更時に1枚へ事前合成してキャッシュ（上の4枚）。立ち絵も同じ方式。イラスト未作成の防具はインナー部分をその装備の色で染めた仮表示、武器は簡易グラフィックで表示する。</p>
     <h2 style="margin-top:22px">設定</h2>
+    <div class="vols"><label>BGM<input type="range" min="0" max="100" data-vol="bgm" aria-label="BGMの音量"></label><label>効果音<input type="range" min="0" max="100" data-vol="sev" aria-label="効果音の音量"></label></div>
     <div class="chips" id="optList"></div>
+    <button class="reset" id="installBtn" hidden>ホーム画面に追加する</button>
+    <p class="note" id="installNote" hidden></p>
     <button class="up" id="devGold" hidden style="width:100%;margin:8px 0">【テスト版のみ】ゴールド ＋10,000</button>
     <button class="reset" id="replayOP" hidden>オープニングをもう一度見る</button>
     <button class="reset" id="reset">セーブデータをリセット</button>
@@ -158,6 +172,7 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
     <div class="btns">
       <button class="big" id="retry">もう一回転がる</button>
       <button class="sub" id="toShop">拠点で強化する</button>
+      <button class="sub" id="shareBtn">記録を画像で保存・シェア</button>
     </div>
   </div>
 </div>
@@ -184,6 +199,35 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 #toast.on{transform:translate(-50%,0)}
 </style>
 <div id="panel" class="ov" role="dialog" aria-modal="true"><div class="box"><div class="ph"><h2 id="panelT"></h2><button id="panelClose">とじる</button></div><div class="pc" id="panelC"></div></div></div>
+<style>
+#pauseBtn{position:absolute;left:12px;top:calc(92px + env(safe-area-inset-top));z-index:3;width:44px;height:44px;border-radius:14px;background:#0006;color:#fff;font-weight:800;font-size:18px;display:none}
+#pauseBtn.on{display:block}
+#pauseOv,#reviveOv{background:#2a1f33cc;z-index:6;align-items:center;justify-content:center;padding:20px}
+#pauseOv .box,#reviveOv .box{background:var(--paper);border:4px solid var(--ink);border-radius:22px;padding:18px 18px 16px;width:100%;max-width:340px;text-align:center}
+#pauseOv h2,#reviveOv h2{margin:0 0 10px;font-size:24px}
+#pauseOv .big,#reviveOv .big{width:100%;margin-top:8px}
+#pauseOv .sub,#reviveOv .sub{width:100%;margin-top:8px}
+.vols{display:grid;gap:8px;margin:4px 0 10px}
+.vols label{display:grid;grid-template-columns:5em minmax(0,1fr);align-items:center;font-weight:800;font-size:14px;text-align:left}
+.vols input{width:100%;accent-color:var(--pink);height:32px}
+.mis{display:grid;gap:8px}
+.mis div{background:#fff;border:2px solid #3b2b4022;border-radius:14px;padding:8px 12px;font-size:13px}
+.mis b{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+.mis .bar{height:6px;border-radius:3px;background:#3b2b4018;overflow:hidden;margin-top:6px}.mis .bar span{display:block;height:100%;background:var(--pink)}
+</style>
+<button id="pauseBtn" aria-label="一時停止">II</button>
+<div id="pauseOv" class="ov" role="dialog" aria-modal="true" aria-label="一時停止"><div class="box">
+  <h2>一時停止</h2>
+  <div class="vols"><label>BGM<input type="range" min="0" max="100" data-vol="bgm" aria-label="BGMの音量"></label><label>効果音<input type="range" min="0" max="100" data-vol="sev" aria-label="効果音の音量"></label></div>
+  <button class="big" id="resumeBtn">つづける</button>
+  <button class="sub" id="quitBtn">ここで終わる</button>
+</div></div>
+<div id="reviveOv" class="ov" role="dialog" aria-modal="true" aria-label="復活"><div class="box">
+  <h2>まだ転がれる！</h2>
+  <p id="reviveTxt" style="margin:0 0 6px"></p>
+  <button class="big" id="reviveYes">復活する</button>
+  <button class="sub" id="reviveNo">ここで止まる</button>
+</div></div>
 <div id="toast" aria-live="polite"></div>
 </div>
 <script>
