@@ -11,6 +11,7 @@ art_src/ の命名規則（拡張子は .png / .jpg どちらでも可）
     stand_armor_NN_xxx    素体に防具を着せた全身画像  → assets/armor/stand_armor_NN_xxx.webp（差分だけ）
     stand_weapon_NN_xxx   素体に武器を持たせた全身画像 → assets/weapon/stand_weapon_NN_xxx.webp（差分だけ）
     stand_expr_xxx        素体の表情だけを変えた全身画像 → assets/elis/stand_expr_xxx.webp（顔の差分だけ。smile・wink・surprised・dizzy・sleepy）
+    stand_skin_NN_xxx     素体にコスチューム（ガチャの見た目装備）を着せた全身画像 → assets/skin/（差分だけ。防具と同じ作り方）
     stand_acc_NN_xxx      素体に小物（頭の飾りなど）をつけた全身画像 → assets/acc/stand_acc_NN_xxx.webp（差分だけ）
     roll_armor_NN_xxx / roll_weapon_NN_xxx / roll_acc_NN_xxx  転がりの同上
     roll_face_mid / roll_face_fast         転がりの表情差分（全体をそのまま使う）
@@ -222,6 +223,14 @@ def main():
             elif re.match(kind + r'_weapon_', nm):
                 saver(up(diff_layer(ref, full, int(1500 * k * k), drop_navy=(kind == 'roll'), open_k=7 if small else 3, hole_max=1500 if small else None)), os.path.join(OUT, 'weapon', nm + '.webp'))
                 drop_thin(os.path.join(OUT, 'weapon', nm + '.webp'))
+            elif re.match(kind + r'_skin_', nm):
+                # コスチューム（見た目だけの衣装）：防具と同じ作り方
+                lay = diff_layer(ref, full, int(3000 * k * k), open_k=7 if small else 3, hole_max=1500 if small else None)
+                inner = (shade_mask(ref)[..., 3] > 0).astype(np.uint8)
+                inner = cv2.morphologyEx(inner, cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8))
+                lay[..., 3] = np.maximum(lay[..., 3], np.minimum(cv2.GaussianBlur(inner * 255, (5, 5), 0), full[..., 3]))
+                saver(up(lay), os.path.join(OUT, 'skin', nm + '.webp'))
+                drop_thin(os.path.join(OUT, 'skin', nm + '.webp'), thin_any=True, hairish=True)
             elif re.match(kind + r'_acc_', nm):
                 saver(up(diff_layer(ref, full, int(150 * k * k), open_k=3, hole_max=1500 if small else None)), os.path.join(OUT, 'acc', nm + '.webp'))
                 drop_thin(os.path.join(OUT, 'acc', nm + '.webp'), thin_any=True, top=.3 if kind == 'stand' else .5, rel=.3)

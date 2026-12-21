@@ -15,6 +15,17 @@ const ARMORS=[
  {id:'plush',name:'ふわふわぬいぐるみ着ぐるみ',atk:0,spd:1,cute:5,bounce:.2,cost:600,tint:'#d9a877'},
  {id:'maid',name:'メイド服',atk:0,spd:2,cute:6,cost:500,magnet:1,tint:'#3d3d4f',note:'コインを引き寄せる'},
  {id:'hero',name:'勇者の鎧（修理済み）',atk:6,spd:2,cute:2,hp:1,cost:1500,req:4,tint:'#4f7bd8',note:'あの日こわれた鎧が、直って戻ってきた'}];
+// コスチューム（見た目だけ。ガチャで手に入る。着ている防具の性能はそのまま、見た目だけ差し替える）
+// rar：3＝★★★（いちばん出にくい）。tint はイラストが届くまでの仮表示の色
+const SKINS=[
+ {id:'magical',name:'魔法少女ドレス',rar:3,tint:'#ff8fc8'},
+ {id:'starry',name:'星空のお姫さまドレス',rar:3,tint:'#3b4fa8'},
+ {id:'miko',name:'巫女服',rar:2,tint:'#e0464a'},
+ {id:'catpj',name:'ねこパジャマ',rar:2,tint:'#f4c98a'},
+ {id:'santa',name:'サンタ服',rar:2,tint:'#d8333c'},
+ {id:'sailor',name:'セーラー服',rar:1,tint:'#2f4a8a'},
+ {id:'yukata',name:'ゆかた',rar:1,tint:'#6d8fe0'},
+ {id:'jersey',name:'ジャージ',rar:1,tint:'#3aa36b'}];
 // 小物（見た目だけ。性能は変わらない）。cost があれば購入、ach があれば実績の報酬で手に入る
 const ACCS=[
  {id:'none',name:'なし'},
@@ -46,7 +57,7 @@ const STORY=[
  {img:'assets/story/op_06.webp',who:'',text:'世界は、魔王城までずっと下り坂。こうして、止まらない冒険が始まった。',dx:'0',dy:'3%'}];
 const KEY='elis-mvp-v1';
 const DEF={coins:0,L:{atk:0,spd:0,cute:0},own:['branch','traveler','none'],w:'branch',a:'traveler',acc:'none',best:0,stage:1,cleared:0,tut:0,seenOP:0,opt:{se:1,vib:1,sev:.8,bgm:.5},
- mode:'stage',stars:{},stat:{dist:0,kills:0,runs:0,combo:0,winds:0},dex:{},ach:[],title:'',endBest:0,daily:{day:'',done:0,count:0},talk:{},seenED:0,bestScore:0};
+ mode:'stage',stars:{},stat:{dist:0,kills:0,runs:0,combo:0,winds:0},dex:{},ach:[],title:'',endBest:0,daily:{day:'',done:0,count:0},talk:{},seenED:0,bestScore:0,skins:[],skin:'',gacha:{n:0}};
 let sv=null;
 try{sv=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 sv=Object.assign(JSON.parse(JSON.stringify(DEF)),sv||{});sv.opt=Object.assign({se:1,vib:1,sev:.8,bgm:.5},sv.opt||{});if(sv.opt.se===0){sv.opt.sev=0;sv.opt.se=1}

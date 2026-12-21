@@ -113,6 +113,12 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
     <h2>防具</h2><div class="chips" id="aList"></div>
     <h2>小物<small style="font-weight:500;font-size:12px;opacity:.7">（見た目だけ）</small></h2><div class="chips" id="xList"></div>
   </div>
+  <div class="sec" id="gachaSec">
+    <h2>コスチューム<small style="font-weight:500;font-size:12px;opacity:.7">（見た目だけ。防具の性能はそのまま）</small></h2>
+    <div class="chips" id="skinList"></div>
+    <div class="gbuy"><button class="up" id="gacha1">ガチャ 1回<br><small>300 G</small></button><button class="up" id="gacha10">ガチャ 10回<br><small>2,700 G・★★以上1つ確定</small></button></div>
+    <p class="note" id="gachaInfo"></p>
+  </div>
   <div class="sec" id="misSec">
     <h2>ミッション<small id="misRank" style="font-weight:500;font-size:12px;opacity:.75;margin-left:6px"></small></h2>
     <div id="misList"></div>
@@ -233,6 +239,24 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 .mis b{display:flex;justify-content:space-between;gap:8px;font-size:14px}
 .mis .bar{height:6px;border-radius:3px;background:#3b2b4018;overflow:hidden;margin-top:6px}.mis .bar span{display:block;height:100%;background:var(--pink)}
 </style>
+<style>
+.gbuy{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 4px}
+.gbuy .up{min-height:56px;line-height:1.2}.gbuy .up:disabled{opacity:.45}
+#gachaOv{background:#2a1f33dd;z-index:7;align-items:center;justify-content:center;padding:16px}
+#gachaBox{background:var(--paper);border:4px solid var(--ink);border-radius:22px;padding:16px;width:100%;max-width:380px;text-align:center;max-height:100%;overflow-y:auto}
+#gachaBox h2{margin:0 0 10px;font-size:22px}
+.cap{width:110px;height:110px;margin:20px auto 6px;border-radius:50%;border:5px solid var(--ink);background:linear-gradient(#ff8fb8 50%,#fff 50%);animation:capShake .3s ease-in-out infinite}
+@keyframes capShake{0%,100%{transform:rotate(-10deg)}50%{transform:rotate(10deg) translateY(-6px)}}
+.gres{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.gres.one{grid-template-columns:1fr}
+.gcard{background:#fff;border:3px solid #3b2b4022;border-radius:14px;padding:6px;display:flex;flex-direction:column;align-items:center;font-size:12px;font-weight:800;animation:gpop .35s ease-out both}
+.gcard canvas{max-width:100%;height:auto}
+.gcard b{color:#e0a000;font-size:14px}.gcard em{font-style:normal;color:var(--pink)}
+.gcard.r2{border-color:#8fd3ff}.gcard.r3{border-color:#ffd23f;background:linear-gradient(#fff6d6,#fff)}
+@keyframes gpop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+.gbtn{display:grid;gap:8px;margin-top:12px}
+</style>
+<div id="gachaOv" class="ov" role="dialog" aria-modal="true" aria-label="ガチャの結果"><div id="gachaBox"></div></div>
 <button id="pauseBtn" aria-label="一時停止">II</button>
 <div id="pauseOv" class="ov" role="dialog" aria-modal="true" aria-label="一時停止"><div class="box">
   <h2>一時停止</h2>

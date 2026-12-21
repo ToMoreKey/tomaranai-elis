@@ -22,6 +22,7 @@ for(const kind of['roll','stand']){
  ['lance','stick','sword','hammer','broom'].forEach(id=>{const n=WEAPONS.findIndex(x=>x.id===id);ART[kind].weapon[id]=ART[kind].weapon[id]||`assets/weapon/${kind}_weapon_${String(n).padStart(2,'0')}_${id}.webp`});
  ['maid','hero'].forEach(id=>{const n=ARMORS.findIndex(x=>x.id===id);ART[kind].armor[id]=`assets/armor/${kind}_armor_${String(n).padStart(2,'0')}_${id}.webp`});
  ART[kind].acc={};ACCS.forEach((a,n)=>{if(n)ART[kind].acc[a.id]=`assets/acc/${kind}_acc_${String(n).padStart(2,'0')}_${a.id}.webp`});
+ ART[kind].skin={};SKINS.forEach((x,n)=>{ART[kind].skin[x.id]=`assets/skin/${kind}_skin_${String(n+1).padStart(2,'0')}_${x.id}.webp`});
 }
 // 小物の仮表示（イラストが届くまで）：頭の位置（中心x・頭頂y・頭の幅/100）に簡単な絵を描く
 const HEAD={stand:{x:345,y:58,s:1.9,ey:192,ex:36},roll:{x:165,y:28,s:1.4,ey:130,ex:29}};
@@ -53,8 +54,10 @@ function buildSet(kind){
  const A=ART[kind],base=IMG[A.base];if(!base)return null;
  const w=kind==='roll'?A.size:A.w,h=kind==='roll'?A.size:A.h,ar=A_(),wp=W_();
  const[cb,gb]=cv2d(w,h);gb.drawImage(base,0,0,w,h);
- const[ca,ga]=cv2d(w,h);const ai=IMG[A.armor[ar.id]];
- if(ai)ga.drawImage(ai,0,0,w,h);else if(ar.tint&&IMG[A.mask])ga.drawImage(tinted(IMG[A.mask],ar.tint,w,h),0,0);
+ const[ca,ga]=cv2d(w,h);
+ const sk=sv.skin&&sv.skins.includes(sv.skin)?SKINS.find(x=>x.id===sv.skin):null;   // コスチューム（見た目だけ）を着ていれば、防具の絵の代わりに使う
+ const ai=sk?IMG[A.skin[sk.id]]:IMG[A.armor[ar.id]],tint=sk?sk.tint:ar.tint;
+ if(ai)ga.drawImage(ai,0,0,w,h);else if(tint&&IMG[A.mask])ga.drawImage(tinted(IMG[A.mask],tint,w,h),0,0);
  const[cw,gw]=cv2d(w,h);const wi=IMG[A.weapon[wp.id]];
  if(wi)gw.drawImage(wi,0,0,w,h);else if(wp.id!=='branch'){const[t,tg]=mk();drawWeapon(tg,wp.id);
   if(kind==='roll')gw.drawImage(t,0,0,w,h);else{gw.save();gw.translate(512,318);gw.rotate(-.55);gw.drawImage(t,-70*1.25,-190*1.25,320,320);gw.restore()}} // 立ち絵の仮表示：右手に持たせる

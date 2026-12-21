@@ -383,10 +383,17 @@
 - リザルトの「記録を画像で保存・シェア」：立ち絵・距離・スコア・ランク・撃破数・ゴールドを入れた 1080×1350 の画像を作り、共有できる端末では共有メニュー、できない端末では画像として保存。
 - PWA：`manifest.webmanifest` と `sw.js`（どちらも `tools/build.py` が index.html の隣に自動生成）。GitHub Pages のときだけ service worker を登録し、オフラインでも遊べる。ページ本体はネット優先、画像はキャッシュ優先。index.html が変わるとキャッシュを作り直す。アイコンは `tools/art/make_icons.py` で作る。Android などでは拠点の設定に「ホーム画面に追加する」ボタン、iPhone では手順の案内を出す。
 
+### 11.17 コスチュームとガチャ（見た目だけの衣装）
+- コスチュームは見た目だけ。着ている防具の性能はそのままで、立ち絵・転がり・カットイン・リザルトの絵だけ差し替える。拠点の「コスチューム」で着替える（「防具のまま」で元に戻す）。小物・武器はいっしょに表示される。
+- 8着（`src/js/10_data.js` の `SKINS`）。★★★：魔法少女ドレス・星空のお姫さまドレス、★★：巫女服・ねこパジャマ・サンタ服、★：セーラー服・ゆかた・ジャージ。
+- ガチャはゲーム内のゴールドだけで引く（お金は使わない）。1回300G、10回2,700G（★★以上を1つ確定）。出る確率：★★★ 8%・★★ 30%・★ 62%（同じ★の中は等しい）。30回続けて★★★が出なければ次は★★★確定。持っている衣装が出たら、ゴールドにもどる（★50・★★120・★★★400G）。確率と確定までの回数は拠点に表示する。
+- 結果はカプセルが揺れる演出のあとに表示（10回は2列）。1回で新しい衣装が出たら「着てみる」ですぐ着られる。
+- イラストは立ち絵・転がりを1着2枚ずつ（`stand_skin_NN_id` / `roll_skin_NN_id`、防具と同じ作り方）。届くまでは、インナーを衣装の色で塗った仮表示。プロンプトは `docs/skin_prompts.md`、Antigravity 用キットは `tools/skin_kit/`（`tools/art/skin_prompts.py` で作る）。
+
 ## 12. セーブ
 
 - 保存先は `localStorage` の `elis-mvp-v1`（テスト版は `elis-dev-v1`）。
-- 形式：`{coins, L:{atk,spd,cute}, own:[], w, a, acc, best, stage, cleared, tut, seenOP, opt:{vib,sev（効果音0〜1）,bgm（BGM 0〜1）}, mode, stars:{ステージ:[0/1,0/1,0/1]}, stat:{dist,kills,runs,combo,winds}, dex:{種類:{s,n}}, ach:[], title, endBest, daily:{day,done,count}, talk:{ボス_pre/post:1}, seenED, bestScore, mis:{done,slots:[{id,n,p}]}, login:{last,streak}}`
+- 形式：`{coins, L:{atk,spd,cute}, own:[], w, a, acc, best, stage, cleared, tut, seenOP, opt:{vib,sev（効果音0〜1）,bgm（BGM 0〜1）}, mode, stars:{ステージ:[0/1,0/1,0/1]}, stat:{dist,kills,runs,combo,winds}, dex:{種類:{s,n}}, ach:[], title, endBest, daily:{day,done,count}, talk:{ボス_pre/post:1}, seenED, bestScore, skins:[], skin, gacha:{n,since3}, mis:{done,slots:[{id,n,p}]}, login:{last,streak}}`
 - 読み込み時に初期値（`DEF`）と合成するので、項目を足しても古いセーブはそのまま読める。
 
 ---

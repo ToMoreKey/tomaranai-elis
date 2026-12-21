@@ -113,6 +113,12 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
     <h2>防具</h2><div class="chips" id="aList"></div>
     <h2>小物<small style="font-weight:500;font-size:12px;opacity:.7">（見た目だけ）</small></h2><div class="chips" id="xList"></div>
   </div>
+  <div class="sec" id="gachaSec">
+    <h2>コスチューム<small style="font-weight:500;font-size:12px;opacity:.7">（見た目だけ。防具の性能はそのまま）</small></h2>
+    <div class="chips" id="skinList"></div>
+    <div class="gbuy"><button class="up" id="gacha1">ガチャ 1回<br><small>300 G</small></button><button class="up" id="gacha10">ガチャ 10回<br><small>2,700 G・★★以上1つ確定</small></button></div>
+    <p class="note" id="gachaInfo"></p>
+  </div>
   <div class="sec" id="misSec">
     <h2>ミッション<small id="misRank" style="font-weight:500;font-size:12px;opacity:.75;margin-left:6px"></small></h2>
     <div id="misList"></div>
@@ -233,6 +239,24 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 .mis b{display:flex;justify-content:space-between;gap:8px;font-size:14px}
 .mis .bar{height:6px;border-radius:3px;background:#3b2b4018;overflow:hidden;margin-top:6px}.mis .bar span{display:block;height:100%;background:var(--pink)}
 </style>
+<style>
+.gbuy{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 4px}
+.gbuy .up{min-height:56px;line-height:1.2}.gbuy .up:disabled{opacity:.45}
+#gachaOv{background:#2a1f33dd;z-index:7;align-items:center;justify-content:center;padding:16px}
+#gachaBox{background:var(--paper);border:4px solid var(--ink);border-radius:22px;padding:16px;width:100%;max-width:380px;text-align:center;max-height:100%;overflow-y:auto}
+#gachaBox h2{margin:0 0 10px;font-size:22px}
+.cap{width:110px;height:110px;margin:20px auto 6px;border-radius:50%;border:5px solid var(--ink);background:linear-gradient(#ff8fb8 50%,#fff 50%);animation:capShake .3s ease-in-out infinite}
+@keyframes capShake{0%,100%{transform:rotate(-10deg)}50%{transform:rotate(10deg) translateY(-6px)}}
+.gres{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.gres.one{grid-template-columns:1fr}
+.gcard{background:#fff;border:3px solid #3b2b4022;border-radius:14px;padding:6px;display:flex;flex-direction:column;align-items:center;font-size:12px;font-weight:800;animation:gpop .35s ease-out both}
+.gcard canvas{max-width:100%;height:auto}
+.gcard b{color:#e0a000;font-size:14px}.gcard em{font-style:normal;color:var(--pink)}
+.gcard.r2{border-color:#8fd3ff}.gcard.r3{border-color:#ffd23f;background:linear-gradient(#fff6d6,#fff)}
+@keyframes gpop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+.gbtn{display:grid;gap:8px;margin-top:12px}
+</style>
+<div id="gachaOv" class="ov" role="dialog" aria-modal="true" aria-label="ガチャの結果"><div id="gachaBox"></div></div>
 <button id="pauseBtn" aria-label="一時停止">II</button>
 <div id="pauseOv" class="ov" role="dialog" aria-modal="true" aria-label="一時停止"><div class="box">
   <h2>一時停止</h2>
@@ -272,6 +296,17 @@ const ARMORS=[
  {id:'plush',name:'ふわふわぬいぐるみ着ぐるみ',atk:0,spd:1,cute:5,bounce:.2,cost:600,tint:'#d9a877'},
  {id:'maid',name:'メイド服',atk:0,spd:2,cute:6,cost:500,magnet:1,tint:'#3d3d4f',note:'コインを引き寄せる'},
  {id:'hero',name:'勇者の鎧（修理済み）',atk:6,spd:2,cute:2,hp:1,cost:1500,req:4,tint:'#4f7bd8',note:'あの日こわれた鎧が、直って戻ってきた'}];
+// コスチューム（見た目だけ。ガチャで手に入る。着ている防具の性能はそのまま、見た目だけ差し替える）
+// rar：3＝★★★（いちばん出にくい）。tint はイラストが届くまでの仮表示の色
+const SKINS=[
+ {id:'magical',name:'魔法少女ドレス',rar:3,tint:'#ff8fc8'},
+ {id:'starry',name:'星空のお姫さまドレス',rar:3,tint:'#3b4fa8'},
+ {id:'miko',name:'巫女服',rar:2,tint:'#e0464a'},
+ {id:'catpj',name:'ねこパジャマ',rar:2,tint:'#f4c98a'},
+ {id:'santa',name:'サンタ服',rar:2,tint:'#d8333c'},
+ {id:'sailor',name:'セーラー服',rar:1,tint:'#2f4a8a'},
+ {id:'yukata',name:'ゆかた',rar:1,tint:'#6d8fe0'},
+ {id:'jersey',name:'ジャージ',rar:1,tint:'#3aa36b'}];
 // 小物（見た目だけ。性能は変わらない）。cost があれば購入、ach があれば実績の報酬で手に入る
 const ACCS=[
  {id:'none',name:'なし'},
@@ -303,7 +338,7 @@ const STORY=[
  {img:'assets/story/op_06.webp',who:'',text:'世界は、魔王城までずっと下り坂。こうして、止まらない冒険が始まった。',dx:'0',dy:'3%'}];
 const KEY='elis-mvp-v1';
 const DEF={coins:0,L:{atk:0,spd:0,cute:0},own:['branch','traveler','none'],w:'branch',a:'traveler',acc:'none',best:0,stage:1,cleared:0,tut:0,seenOP:0,opt:{se:1,vib:1,sev:.8,bgm:.5},
- mode:'stage',stars:{},stat:{dist:0,kills:0,runs:0,combo:0,winds:0},dex:{},ach:[],title:'',endBest:0,daily:{day:'',done:0,count:0},talk:{},seenED:0,bestScore:0};
+ mode:'stage',stars:{},stat:{dist:0,kills:0,runs:0,combo:0,winds:0},dex:{},ach:[],title:'',endBest:0,daily:{day:'',done:0,count:0},talk:{},seenED:0,bestScore:0,skins:[],skin:'',gacha:{n:0}};
 let sv=null;
 try{sv=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 sv=Object.assign(JSON.parse(JSON.stringify(DEF)),sv||{});sv.opt=Object.assign({se:1,vib:1,sev:.8,bgm:.5},sv.opt||{});if(sv.opt.se===0){sv.opt.sev=0;sv.opt.se=1}
@@ -676,6 +711,7 @@ for(const kind of['roll','stand']){
  ['lance','stick','sword','hammer','broom'].forEach(id=>{const n=WEAPONS.findIndex(x=>x.id===id);ART[kind].weapon[id]=ART[kind].weapon[id]||`assets/weapon/${kind}_weapon_${String(n).padStart(2,'0')}_${id}.webp`});
  ['maid','hero'].forEach(id=>{const n=ARMORS.findIndex(x=>x.id===id);ART[kind].armor[id]=`assets/armor/${kind}_armor_${String(n).padStart(2,'0')}_${id}.webp`});
  ART[kind].acc={};ACCS.forEach((a,n)=>{if(n)ART[kind].acc[a.id]=`assets/acc/${kind}_acc_${String(n).padStart(2,'0')}_${a.id}.webp`});
+ ART[kind].skin={};SKINS.forEach((x,n)=>{ART[kind].skin[x.id]=`assets/skin/${kind}_skin_${String(n+1).padStart(2,'0')}_${x.id}.webp`});
 }
 // 小物の仮表示（イラストが届くまで）：頭の位置（中心x・頭頂y・頭の幅/100）に簡単な絵を描く
 const HEAD={stand:{x:345,y:58,s:1.9,ey:192,ex:36},roll:{x:165,y:28,s:1.4,ey:130,ex:29}};
@@ -707,8 +743,10 @@ function buildSet(kind){
  const A=ART[kind],base=IMG[A.base];if(!base)return null;
  const w=kind==='roll'?A.size:A.w,h=kind==='roll'?A.size:A.h,ar=A_(),wp=W_();
  const[cb,gb]=cv2d(w,h);gb.drawImage(base,0,0,w,h);
- const[ca,ga]=cv2d(w,h);const ai=IMG[A.armor[ar.id]];
- if(ai)ga.drawImage(ai,0,0,w,h);else if(ar.tint&&IMG[A.mask])ga.drawImage(tinted(IMG[A.mask],ar.tint,w,h),0,0);
+ const[ca,ga]=cv2d(w,h);
+ const sk=sv.skin&&sv.skins.includes(sv.skin)?SKINS.find(x=>x.id===sv.skin):null;   // コスチューム（見た目だけ）を着ていれば、防具の絵の代わりに使う
+ const ai=sk?IMG[A.skin[sk.id]]:IMG[A.armor[ar.id]],tint=sk?sk.tint:ar.tint;
+ if(ai)ga.drawImage(ai,0,0,w,h);else if(tint&&IMG[A.mask])ga.drawImage(tinted(IMG[A.mask],tint,w,h),0,0);
  const[cw,gw]=cv2d(w,h);const wi=IMG[A.weapon[wp.id]];
  if(wi)gw.drawImage(wi,0,0,w,h);else if(wp.id!=='branch'){const[t,tg]=mk();drawWeapon(tg,wp.id);
   if(kind==='roll')gw.drawImage(t,0,0,w,h);else{gw.save();gw.translate(512,318);gw.rotate(-.55);gw.drawImage(t,-70*1.25,-190*1.25,320,320);gw.restore()}} // 立ち絵の仮表示：右手に持たせる
@@ -1533,7 +1571,7 @@ function renderShop(){
  const s=stats(),d=derive(s);
  $('#coinPill').textContent=sv.coins+' G';
  {const t=ACHS.find(a=>a.id===sv.title);$('#titleTxt').textContent=t?'称号「'+t.name+'」':'拠点（強化と着せ替え）'}
- renderExtra();renderQuality();
+ renderExtra();renderQuality();renderGacha();
  $('#bestTxt').textContent=(sv.cleared>=STAGES.length?'全ステージクリア！ ':'')+(sv.best?`ベスト記録 ${sv.best} m・ベストスコア ${(sv.bestScore||0).toLocaleString()} pt`:'まずは一回転がってみよう');
  const rows=[['atk','攻撃力',s.atk,'敵を吹き飛ばす基礎威力'],['spd','スピード',s.spd,`最高速 ${d.top}・減速耐性 ${Math.round(d.keep*100)}%`],['cute','かわいさ',s.cute,`おひねり ×${d.mult.toFixed(2)}・応援${s.cute>=10?'＋回復':''}`]];
  $('#stats').innerHTML=rows.map(([k,n,v,desc])=>{const c=upCost(sv.L[k]);return`<div class="row"><b>${n} ${v}</b><span>Lv${sv.L[k]}・${desc}</span><button class="up" data-up="${k}" ${sv.coins<c?'disabled':''}>強化 ${c}G</button></div>`}).join('');
@@ -1966,6 +2004,60 @@ $('#installBtn').addEventListener('click',async()=>{if(!installEvt)return;instal
  if(ios&&!standalone){$('#installNote').hidden=false;$('#installNote').textContent='ホーム画面に置くには：Safari の共有ボタン →「ホーム画面に追加」。オフラインでも遊べます。'}}
 if('serviceWorker'in navigator&&location.hostname.endsWith('github.io')&&!/[?&]nosw\b/.test(location.search)){
  addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
+// ===== コスチュームガチャ（見た目だけの衣装。ゲーム内のゴールドだけで引ける）=====
+const GACHA={cost:300,cost10:2700,rate:{3:.08,2:.30,1:.62},refund:{1:50,2:120,3:400},ceil:30};
+const RAR=r=>'★'.repeat(r);
+function gachaRoll(atLeast2){
+ const g=sv.gacha;g.since3=(g.since3||0)+1;
+ let r;if(g.since3>=GACHA.ceil)r=3;   // 30回引いて★★★が出ていなければ確定
+ else{const x=Math.random();r=x<GACHA.rate[3]?3:x<GACHA.rate[3]+GACHA.rate[2]?2:1;if(atLeast2&&r<2)r=2}
+ if(r===3)g.since3=0;
+ const pool=SKINS.filter(s=>s.rar===r),s=pool[Math.floor(Math.random()*pool.length)];
+ const isNew=!sv.skins.includes(s.id);if(isNew)sv.skins.push(s.id);else sv.coins+=GACHA.refund[r];
+ g.n=(g.n||0)+1;return{s,isNew};
+}
+function gachaPull(n){
+ const cost=n===10?GACHA.cost10:GACHA.cost;if(sv.coins<cost)return;
+ sv.coins-=cost;const res=[];
+ for(let i=0;i<n;i++)res.push(gachaRoll(n===10&&i===9&&!res.some(x=>x.s.rar>=2)));   // 10回なら★★以上を1つ確定
+ save();renderShop();showGacha(res);
+}
+// 衣装を着たエリスの小さな絵（イラストが届いていなければ、仮の色で塗った姿）
+function skinPreview(id,cw=150,ch=180){
+ const A=ART.stand,[c,g]=cv2d(cw,ch),base=IMG[A.base];if(!base)return c;
+ const s=SKINS.find(x=>x.id===id),img=IMG[A.skin[id]];
+ const[t,tg]=cv2d(A.w,A.h);tg.drawImage(base,0,0,A.w,A.h);
+ if(img)tg.drawImage(img,0,0,A.w,A.h);else if(IMG[A.mask])tg.drawImage(tinted(IMG[A.mask],s.tint,A.w,A.h),0,0);
+ const sc=cw/A.w*1.25;g.drawImage(t,(cw-A.w*sc)/2,-10,A.w*sc,A.h*sc);return c;
+}
+function showGacha(res){
+ const ov=$('#gachaOv'),box=$('#gachaBox');ov.classList.add('on');box.innerHTML='<div class="cap"></div><p>ガラガラ……</p>';
+ const best=Math.max(...res.map(x=>x.s.rar));
+ [0,.25,.5,.75].forEach(d=>tone(500+d*400,.08,'square',.08,1.2,d));vib(20);
+ setTimeout(()=>{
+  box.innerHTML=`<h2>${res.length===1?'でたよ！':'10回の結果'}</h2><div class="gres ${res.length===1?'one':''}"></div>
+   <div class="gbtn">${res.length===1&&res[0].isNew?`<button class="big" id="gWear" data-skin="${res[0].s.id}">着てみる</button>`:''}<button class="sub" id="gClose">とじる</button></div>`;
+  const wrap=box.querySelector('.gres');
+  res.forEach(({s,isNew},i)=>{const d=document.createElement('div');d.className='gcard r'+s.rar;d.style.animationDelay=(i*.08)+'s';
+   d.innerHTML=`<b>${RAR(s.rar)}</b><span>${s.name}</span><em>${isNew?'NEW!':'かぶり +'+GACHA.refund[s.rar]+' G'}</em>`;
+   d.insertBefore(skinPreview(s.id,res.length===1?220:120,res.length===1?260:140),d.children[1]);wrap.appendChild(d)});
+  if(best===3){SE.clear();vib([40,40,120])}else SE.ach();
+  box.querySelector('#gClose').onclick=()=>{ov.classList.remove('on');SE.ui()};
+  const w=box.querySelector('#gWear');if(w)w.onclick=()=>{ov.classList.remove('on');wearSkin(w.dataset.skin)};
+ },1300);
+}
+function wearSkin(id){sv.skin=id;save();compose();renderShop();SE.ui();lastTouch=Date.now();elisMove('spin');elisSay(pick(SAY.equip))}
+function renderGacha(){
+ const own=SKINS.filter(s=>sv.skins.includes(s.id));
+ $('#skinList').innerHTML=[`<button class="chip${!sv.skin?' eq':''}" data-skin="">防具のまま<em>${!sv.skin?'着ている':'見た目を防具にもどす'}</em></button>`,
+  ...SKINS.map(s=>{const has=sv.skins.includes(s.id),eq=sv.skin===s.id;
+   return`<button class="chip${eq?' eq':''}" data-skin="${s.id}" ${has?'':'disabled style="opacity:.45"'}>${has?s.name:'？？？'}<em>${RAR(s.rar)}${has?(eq?'・着ている':'・着る'):'・ガチャで手に入る'}</em></button>`})].join('');
+ $('#gachaInfo').textContent=`そろえた ${own.length} / ${SKINS.length}・出る確率 ★★★ ${GACHA.rate[3]*100}%・★★ ${GACHA.rate[2]*100}%・★ ${GACHA.rate[1]*100}%・あと ${GACHA.ceil-(sv.gacha.since3||0)} 回で★★★確定・かぶりはゴールドにもどる（★50・★★120・★★★400 G）`;
+ $('#gacha1').disabled=sv.coins<GACHA.cost;$('#gacha10').disabled=sv.coins<GACHA.cost10;
+}
+$('#gacha1').addEventListener('click',()=>{audioInit();gachaPull(1)});
+$('#gacha10').addEventListener('click',()=>{audioInit();gachaPull(10)});
+$('#shop').addEventListener('click',e=>{const b=e.target.closest('#skinList [data-skin]');if(!b)return;const id=b.dataset.skin;if(id&&!sv.skins.includes(id))return;wearSkin(id)});
 // ===== 入力（相対ドラッグ）=====
 let drag=null;
 const clampX=x=>Math.max(road.l+ER*.4,Math.min(road.r-ER*.4,x));
