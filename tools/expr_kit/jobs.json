@@ -1,0 +1,77 @@
+[
+  {
+    "task": 1,
+    "name": "stand_expr_smile",
+    "title": "タスク1：表情「笑顔」",
+    "kind": "stand",
+    "base_image": "refs/stand_base.png",
+    "reference_images": [
+      "refs/stand_base.png",
+      "refs/design_ref.png"
+    ],
+    "aspect": "3:4",
+    "output": "output/stand_expr_smile.png",
+    "prompt": "元画像 refs/stand_base.png の少女の表情だけを変えてください。目を閉じてにっこり笑う顔（目は「^ ^」の形の笑い目、口は大きく開けて笑う、ほんのり赤いほっぺ）。顔以外（髪・ツインテール・リボン・ヘアピン・体・手・ポーズ・大きさ・位置・背景）は1ピクセルも変えないでください。背景は真っ白のまま。",
+    "status": "todo"
+  },
+  {
+    "task": 2,
+    "name": "stand_expr_wink",
+    "title": "タスク2：表情「ウインク」",
+    "kind": "stand",
+    "base_image": "refs/stand_base.png",
+    "reference_images": [
+      "refs/stand_base.png",
+      "refs/design_ref.png"
+    ],
+    "aspect": "3:4",
+    "output": "output/stand_expr_wink.png",
+    "prompt": "元画像 refs/stand_base.png の少女の表情だけを変えてください。右目（画像の左側の目）をつぶってウインクし、左目はいつもの琥珀色の目のまま、口は元気に笑う顔。顔以外（髪・ツインテール・リボン・ヘアピン・体・手・ポーズ・大きさ・位置・背景）は1ピクセルも変えないでください。背景は真っ白のまま。",
+    "status": "todo"
+  },
+  {
+    "task": 3,
+    "name": "stand_expr_surprised",
+    "title": "タスク3：表情「びっくり」",
+    "kind": "stand",
+    "base_image": "refs/stand_base.png",
+    "reference_images": [
+      "refs/stand_base.png",
+      "refs/design_ref.png"
+    ],
+    "aspect": "3:4",
+    "output": "output/stand_expr_surprised.png",
+    "prompt": "元画像 refs/stand_base.png の少女の表情だけを変えてください。びっくりした顔（目をまんまるに大きく見開き、瞳は小さめ、口は小さな「お」の形、まゆを上げる）。顔以外（髪・ツインテール・リボン・ヘアピン・体・手・ポーズ・大きさ・位置・背景）は1ピクセルも変えないでください。背景は真っ白のまま。",
+    "status": "todo"
+  },
+  {
+    "task": 4,
+    "name": "stand_expr_dizzy",
+    "title": "タスク4：表情「目が回る」",
+    "kind": "stand",
+    "base_image": "refs/stand_base.png",
+    "reference_images": [
+      "refs/stand_base.png",
+      "refs/design_ref.png"
+    ],
+    "aspect": "3:4",
+    "output": "output/stand_expr_dizzy.png",
+    "prompt": "元画像 refs/stand_base.png の少女の表情だけを変えてください。目が回った顔（両目をアニメ風のぐるぐるのうずまき目にし、口は波線の形で困り笑い、小さな汗）。顔以外（髪・ツインテール・リボン・ヘアピン・体・手・ポーズ・大きさ・位置・背景）は1ピクセルも変えないでください。背景は真っ白のまま。",
+    "status": "todo"
+  },
+  {
+    "task": 5,
+    "name": "stand_expr_sleepy",
+    "title": "タスク5：表情「居眠り」",
+    "kind": "stand",
+    "base_image": "refs/stand_base.png",
+    "reference_images": [
+      "refs/stand_base.png",
+      "refs/design_ref.png"
+    ],
+    "aspect": "3:4",
+    "output": "output/stand_expr_sleepy.png",
+    "prompt": "元画像 refs/stand_base.png の少女の表情だけを変えてください。居眠りしている顔（両目を閉じて安らかなカーブの線、口は小さく開けてすやすや、ほんのり赤いほっぺ）。顔以外（髪・ツインテール・リボン・ヘアピン・体・手・ポーズ・大きさ・位置・背景）は1ピクセルも変えないでください。背景は真っ白のまま。",
+    "status": "todo"
+  }
+]
