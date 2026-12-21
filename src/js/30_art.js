@@ -149,10 +149,10 @@ function drawStand(now,dt){
   const target=(k==='l'?-1:1)*Math.sin(t*1.848+(k==='l'?-.5:.6))*2.0-waveX*5.0+(k==='l'?-1:1)*waveY*2.5;
   const acc=-42*(s.a-target)-5.2*s.v;s.v+=acc*dt;s.a+=s.v*dt;s.a=Math.max(-14,Math.min(14,s.a));
  }
- // 胸ばね：呼吸と動きにわずかに遅れて弾む
+ // 胸ばね：呼吸と動きにわずかに遅れて弾む（減衰5.0・揺れ倍率1.5x）
  const bTy=Math.sin(t*1.848-.7)*1.5+waveY*2.4,bTx=waveX*1.8;
- BUST.vy+=(-130*(BUST.y-bTy)-7.2*BUST.vy)*dt;BUST.y=Math.max(-6,Math.min(6,BUST.y+BUST.vy*dt));
- BUST.vx+=(-110*(BUST.x-bTx)-7.5*BUST.vx)*dt;BUST.x=Math.max(-4,Math.min(4,BUST.x+BUST.vx*dt));
+ BUST.vy+=(-130*(BUST.y-bTy)-5.0*BUST.vy)*dt;BUST.y=Math.max(-6,Math.min(6,BUST.y+BUST.vy*dt));
+ BUST.vx+=(-110*(BUST.x-bTx)-5.3*BUST.vx)*dt;BUST.x=Math.max(-4,Math.min(4,BUST.x+BUST.vx*dt));
  // スカートばね：腰を固定し裾に向かって左右スイング＋広がり
  const sTx=Math.sin(t*1.35+.4)*2.2-waveX*7.5;
  const sTf=Math.max(0,Math.sin(t*1.848-.8))*.012+Math.abs(waveY)*.025;
@@ -177,7 +177,7 @@ function drawStand(now,dt){
   if(y1<c.height)g.drawImage(L_.armor,0,y1,c.width,c.height-y1,0,y1,c.width,c.height-y1);
  }else g.drawImage(L_.armor,0,0);
  if(ph&&ph.bust>0&&L_.bust){
-  const bx=BUST.x*ph.bust,by=BUST.y*ph.bust,scX=1-by*.007,scY=1+by*.013;
+  const bx=BUST.x*ph.bust*1.5,by=BUST.y*ph.bust*1.5,scX=1-by*.007,scY=1+by*.013;
   g.save();g.translate(BUST_BOX.ax+bx,BUST_BOX.ay+by);g.scale(scX,scY);
   g.drawImage(L_.bust,BUST_BOX.x-BUST_BOX.ax,BUST_BOX.y-BUST_BOX.ay);g.restore();
  }
