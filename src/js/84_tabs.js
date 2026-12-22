@@ -7,8 +7,7 @@ function setTab(t){
  document.querySelectorAll('#tabBar [data-tab]').forEach(b=>{const on=b.dataset.tab===t;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
  $('#tabc').scrollTop=0;if(t!=='home')setZen(false);updSky();renderTabs();
 }
-function setZen(on){$('#shop').classList.toggle('zen',on);$('#zenBtn').setAttribute('aria-pressed',on?'true':'false');homeMenu(false)}
-function homeMenu(open){const m=$('#homeMenu');m.hidden=!open;$('#homeMenuBtn').setAttribute('aria-expanded',open?'true':'false')}
+function setZen(on){$('#shop').classList.toggle('zen',on);const b=$('#zenBtn');b.textContent=on?'UIを出す':'UIをかくす';b.setAttribute('aria-pressed',on?'true':'false')}
 // 空の色：朝5〜9時・昼9〜16時・夕方16〜19時・夜19〜5時（端末の時計）
 function skyOf(h){return h>=5&&h<9?'morning':h>=9&&h<16?'day':h>=16&&h<19?'evening':'night'}
 function updSky(){const el=$('#homeSky'),k='sky-'+skyOf(new Date().getHours());if(!el.classList.contains(k)){el.classList.remove('sky-morning','sky-day','sky-evening','sky-night');el.classList.add(k)}}
@@ -18,7 +17,7 @@ function renderTabs(){
  renderAff();applyHomeBg();renderGoals();
  if(guideCheck()&&$('#shop').dataset.tab==='stage'&&!guideCheck.said){guideCheck.said=1;setTimeout(()=>toast('ゴールドがたまったよ！ 下の「強化」で攻撃力を上げてみよう'),600)}
  const sk=sv.skin&&sv.skins.includes(sv.skin)?SKINS.find(x=>x.id===sv.skin):null,ar=ARMORS.find(x=>x.id===sv.a);
- $('#homeSkin').textContent='👗 着替える（'+(sk?sk.name:ar?ar.name:'')+'）';
+ $('#homeSkin').textContent='👗 '+(sk?sk.name:ar?ar.name:'きがえる')+' ＞';
  if(sv.mis&&sv.mis.slots)$('#misMini').textContent=`📋 ミッション ${sv.mis.slots.length}つ挑戦中（ランク ${misRank()}）＞`;
  const dot={
   up:['atk','spd','cute'].some(k=>sv.coins>=upCost(sv.L[k])),
@@ -48,13 +47,10 @@ $('#eqSeg').addEventListener('click',e=>{const b=e.target.closest('[data-sub]');
 $('#tabBar').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;audioInit();setTab(b.dataset.tab);SE.ui()});
 $('#shop').addEventListener('click',e=>{
  const g=e.target.closest('[data-go]');if(g){setTab(g.dataset.go);if(g.dataset.sub)setSub(g.dataset.sub);SE.ui();return}
- if(e.target.closest('#homeMenuBtn')){homeMenu($('#homeMenu').hidden);SE.ui();return}
- if(!e.target.closest('#homeMenu'))homeMenu(false);
- if(e.target.closest('#zenBack')){setZen(false);SE.ui();return}
  if(e.target.closest('#misMini')){setTab('rec');SE.ui();return}
- if(e.target.closest('#homeSkin')){homeMenu(false);setTab('eq');setSub('s');SE.ui();return}
- if(e.target.closest('#bgBtn')){nextHomeBg();homeMenu(false);SE.ui();return}
- if(e.target.closest('#zenBtn')){setZen(true);SE.ui();return}
+ if(e.target.closest('#homeSkin')){setTab('eq');setSub('s');SE.ui();return}
+ if(e.target.closest('#bgBtn')){nextHomeBg();SE.ui();return}
+ if(e.target.closest('#zenBtn')){setZen(!$('#shop').classList.contains('zen'));SE.ui();return}
  if($('#shop').classList.contains('zen')&&e.target.closest('#homeSky')&&!e.target.closest('#standCv'))setZen(false);
 });
 if(IS_DEV)$('#layerSec').hidden=false;   // レイヤーの確認はテスト版だけ
