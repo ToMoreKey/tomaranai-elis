@@ -83,7 +83,9 @@ def run_page(pg, url, key, dev=False):
     check('実績「はじめの一転がり」が達成される', 'run1' in pg.evaluate(f"()=>JSON.parse(localStorage.getItem('{key}')).ach"))
     pg.click('#toShop'); pg.wait_for_timeout(400)
     check('ランから戻るとステージタブ', pg.evaluate("document.querySelector('#shop').dataset.tab=='stage'"))
-    check('あそびかたの選択が出る（ステージ1未クリアはエンドレス・デイリーが無効）', pg.evaluate("document.querySelectorAll('#mList [data-mode]').length==4&&document.querySelector('[data-mode=endless]').disabled"))
+    # ステージ1はやさしくしたので、最初のランでクリアすることがある。クリア済みならエンドレスが選べ、未クリアなら選べない
+    cl1 = pg.evaluate(f"()=>JSON.parse(localStorage.getItem('{key}')).cleared>=1")
+    check('あそびかたの選択が出る（ステージ1未クリアならエンドレス・デイリーが無効、クリア済みなら有効）', pg.evaluate("document.querySelectorAll('#mList [data-mode]').length==4") and pg.evaluate("document.querySelector('[data-mode=endless]').disabled") == (not cl1))
     pg.evaluate("document.querySelector('#openDex').click()"); pg.wait_for_timeout(300)
     check('図鑑が開く', pg.evaluate("document.querySelector('#panel').classList.contains('on')&&document.querySelectorAll('[data-dex]').length==16"))
     pg.evaluate("document.querySelector('#panelClose').click()"); pg.evaluate("document.querySelector('#openAch').click()"); pg.wait_for_timeout(300)
