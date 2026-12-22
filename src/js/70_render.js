@@ -26,6 +26,7 @@ function drawObj(o){
  if(o.fly){ctx.rotate(o.fly.a);ctx.scale(o.fly.s,o.fly.s)}
  const r=o.r;ctx.lineWidth=3;ctx.strokeStyle=INK;ctx.lineJoin='round';
  if(o.k==='pu'){drawPU(o);ctx.restore();return}
+ if(o.k==='goo'){ctx.beginPath();ctx.ellipse(0,0,r,r*.85,0,0,7);ctx.fillStyle='#7fe07a';ctx.fill();ctx.stroke();ctx.fillStyle='#ffffffaa';ctx.beginPath();ctx.ellipse(-r*.3,-r*.3,r*.25,r*.18,0,0,7);ctx.fill()}   // キングスライムのスライム玉
  if(o.k==='rock'){ctx.beginPath();for(let i=0;i<8;i++){const a=i/8*7,rr=r*(i%2?.85:1);ctx.lineTo(Math.cos(a)*rr,Math.sin(a)*rr*.8)}ctx.closePath();ctx.fillStyle='#9aa0a6';ctx.fill();ctx.stroke();
   ctx.fillStyle='#c5cad0';ctx.beginPath();ctx.ellipse(-r*.3,-r*.3,r*.25,r*.15,0,0,7);ctx.fill()}
  else if(o.k==='crate'){ctx.fillStyle='#c48a4f';ctx.fillRect(-r,-r,2*r,2*r);ctx.strokeRect(-r,-r,2*r,2*r);ctx.beginPath();ctx.moveTo(-r,-r);ctx.lineTo(r,r);ctx.moveTo(r,-r);ctx.lineTo(-r,r);ctx.stroke()}
@@ -186,7 +187,8 @@ function drawHUD(){
  if(R.mode!=='relax'){ctx.save();ctx.font='800 15px "M PLUS Rounded 1c",sans-serif';out(curScore().toLocaleString()+' pt',W-14,42,'right','#fff');ctx.restore()}
  if(R.boss&&!R.boss.gone){const B=R.boss,bx=W*.24,bw=W*.52;ctx.fillStyle='#0006';ctx.beginPath();ctx.roundRect(bx,66,bw,12,6);ctx.fill();
   ctx.fillStyle='#ff5c8a';ctx.beginPath();ctx.roundRect(bx,66,Math.max(0,bw*B.hp/B.max),12,6);ctx.fill();
-  ctx.font='800 14px "M PLUS Rounded 1c",sans-serif';ctx.textBaseline='bottom';out(B.name,W/2,64,'center');
+  if(B.stages>1){ctx.fillStyle=INK;for(let i=1;i<B.stages;i++){const x=bx+bw*(1-i/B.stages);ctx.fillRect(x-1.5,64,3,16)}}   // 段階の区切り
+  ctx.font='800 14px "M PLUS Rounded 1c",sans-serif';ctx.textBaseline='bottom';out(B.name+(B.stages>1?'　第'+(B.stage+1)+'/'+B.stages+'段階':''),W/2,64,'center');
   if(B.minV){ctx.textBaseline='top';out('必要スピード '+B.minV,W/2,82,'center',R.v>=B.minV?'#ffd23f':'#ff9b9b')}}
  else if(!R.boss){ctx.font='800 14px "M PLUS Rounded 1c",sans-serif';ctx.textBaseline='top';
   if(R.mode==='relax')out('のんびり　（II で終わる）',W/2,20,'center');
@@ -208,7 +210,7 @@ function drawHUD(){
 function drawWarn(){
  const y0=H*.16,seen=new Set(),B=R.boss;
  // ボスの攻撃の予告：落ちてくるレーンに赤い帯と、エリスの高さに！
- if(B&&B.pend&&B.ph!=='dead')for(const p of B.pend){const k=1-p.t/.7,blink=Math.sin(R.t*22)>-.2,lw=(road.r-road.l)/5;
+ if(B&&B.pend&&B.ph!=='dead')for(const p of B.pend){const k=Math.max(0,1-p.t/.7),blink=Math.sin(R.t*22)>-.2,lw=(road.r-road.l)/5;
   ctx.save();ctx.globalAlpha=.18+.22*k;ctx.fillStyle='#ff4d6d';ctx.fillRect(p.x-lw*.42,B.y+B.r*.6,lw*.84,EY+ER-B.y-B.r*.6);
   const s=ES*(.24+.12*k);ctx.globalAlpha=blink?1:.4;ctx.translate(p.x,EY-ES*1.25);
   ctx.beginPath();ctx.moveTo(0,-s);ctx.lineTo(s*1.05,s*.75);ctx.lineTo(-s*1.05,s*.75);ctx.closePath();ctx.fillStyle='#ff4d6d';ctx.fill();ctx.lineWidth=3;ctx.lineJoin='round';ctx.strokeStyle=INK;ctx.stroke();
