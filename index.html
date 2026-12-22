@@ -418,7 +418,9 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(sv))}catch(e){}};
 const W_=()=>WEAPONS.find(x=>x.id===sv.w)||WEAPONS[0],A_=()=>ARMORS.find(x=>x.id===sv.a)||ARMORS[0];
 function stats(){const w=W_(),a=A_();return{
  atk:5+3*sv.L.atk+w.atk+a.atk, spd:1+sv.L.spd+w.spd+a.spd, cute:Math.max(0,2*sv.L.cute+w.cute+a.cute), hp:3+(a.hp||0), bounce:a.bounce||0, magnet:a.magnet||0, wind:w.wind||1, pico:w.pico||0}}
-const derive=s=>({top:360+34*s.spd,acc:70+8*s.spd,keep:Math.min(.92,.5+.025*s.spd+s.bounce),mult:1+s.cute*.08,charm:Math.min(.3,s.cute*.015)});
+// スピードは上げすぎると速すぎるので、6を超えた分は伸びをゆるやかにし、最高速は640で頭打ち
+const spdUp=(s,a,b)=>a*Math.min(s,6)+b*Math.max(0,s-6);
+const derive=s=>({top:Math.min(640,360+spdUp(s.spd,22,8)),acc:70+spdUp(s.spd,6,2),keep:Math.min(.92,.5+.025*s.spd+s.bounce),mult:1+s.cute*.08,charm:Math.min(.3,s.cute*.015)});
 const upCost=l=>Math.round(15*Math.pow(1.38,l));
 // ===== やりこみ要素のデータ（★目標・デイリー・実績・図鑑・ボスの掛け合い・エンディング）=====
 // ★目標：各ステージ3つ。r はそのランの結果（clear, hits, kills, maxCombo, winds, bossT）
