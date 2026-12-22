@@ -8,7 +8,7 @@
 """
 import argparse, os, shutil, subprocess, sys
 
-FILES = ['index.html', '.nojekyll', 'manifest.webmanifest', 'sw.js', 'bust_physics_preview.html']
+FILES = ['index.html', '.nojekyll', 'manifest.webmanifest', 'sw.js']
 
 
 def copy_common(src, dst):
