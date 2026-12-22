@@ -2,7 +2,7 @@
 function renderShop(){
  const s=stats(),d=derive(s);
  $('#coinPill').textContent=sv.coins+' G';
- {const t=ACHS.find(a=>a.id===sv.title);$('#titleTxt').textContent=t?'称号「'+t.name+'」':'拠点'}
+ {const t=ACHS.find(a=>a.id===sv.title);$('#titleTxt').textContent=t?'称号「'+t.name+'」':''}
  renderExtra();renderQuality();renderGacha();renderTabs();
  $('#bestTxt').textContent=(sv.cleared>=STAGES.length?'全ステージクリア！ ':'')+(sv.best?`ベスト記録 ${sv.best} m・ベストスコア ${(sv.bestScore||0).toLocaleString()} pt`:'まずは一回転がってみよう');
  const rows=[['atk','攻撃力',s.atk,'敵を吹き飛ばす基礎威力'],['spd','スピード',s.spd,`最高速 ${d.top}・減速耐性 ${Math.round(d.keep*100)}%`],['cute','かわいさ',s.cute,`おひねり ×${d.mult.toFixed(2)}・応援${s.cute>=10?'＋回復':''}`]];
@@ -27,7 +27,10 @@ const SAY={
  back:['ただいま〜！','目が回った〜','もう一回、転がろっか！']};
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 let sayT=0,lastTouch=0;
-function elisSay(t){const b=$('#elisSay');b.textContent=t;b.classList.add('on');clearTimeout(sayT);sayT=setTimeout(()=>b.classList.remove('on'),2400)}
+// セリフはホーム下のセリフ窓に出す（B案）。1文字ずつ表示し、次のセリフまで残す
+function elisSay(t){const b=$('#elisSay');b.classList.remove('idle');clearInterval(sayT);let i=0;
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches){b.textContent=t;return}
+ b.textContent='';sayT=setInterval(()=>{i++;b.textContent=t.slice(0,i);if(i>=t.length)clearInterval(sayT)},35)}
 function elisMove(cls){standWake();standAct(cls==='spin'?'spin':'hop',false)}   // 動きは 87_stand_act.js の standAct にまとめた
 // #shop の縦スクロールと競合しない 10px 閾値・長押し除外のタップ判定
 {const scv=$('#standCv');scv.style.touchAction='pan-y';let tap=null;

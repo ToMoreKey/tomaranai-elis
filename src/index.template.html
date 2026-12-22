@@ -102,8 +102,6 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 @keyframes stamp{0%{transform:scale(3) rotate(-18deg);opacity:0}100%{transform:scale(1) rotate(-6deg);opacity:1}}
 .affChip{position:relative;display:inline-block;margin:6px auto 0;font-size:12px;font-weight:800;padding:4px 10px 8px;border-radius:99px;background:#fffdf7cc;border:2px solid #ff8fb8;color:#c2335f;overflow:hidden;min-height:30px}
 .affChip i{position:absolute;left:8px;right:8px;bottom:3px;height:3px;border-radius:2px;background:#ff5c8a;max-width:calc(100% - 16px)}
-.bgB{position:absolute;left:12px;top:62px;z-index:3;font-size:12px;font-weight:800;padding:6px 10px;border-radius:99px;background:#fffdf7cc;border:2px solid #3b2b4055;min-height:36px}
-#shop.zen .affChip,#shop.zen .bgB{display:none}
 .goalBox{margin:10px 0 0;padding:10px 12px;border-radius:14px;background:#fff;border:3px solid #3b2b4022;font-size:13px;line-height:1.7}
 .goalBox b{display:block;font-size:13px}.goalBox span{opacity:.7;font-size:12px}
 .goalBox div{opacity:.85}.goalBox div.ok{color:#c88a00;opacity:1}.goalBox em{font-style:normal;font-size:11px;margin-left:6px;opacity:.7}
@@ -124,8 +122,25 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 /* 文字を大きく・左手モード */
 html.bigtext .tabc,html.bigtext #result .card,html.bigtext #panel{zoom:1.12}
 html.lefty #pauseBtn{left:auto;right:12px}
-html.lefty .zenB{left:auto;right:12px}html.lefty .skinGo{right:auto;left:12px}
-html.lefty .bgB{left:auto;right:12px}html.lefty #shop .pill{right:auto;left:12px}
+html.lefty #shop .pill{right:auto;left:12px}
+/* ===== ホーム B案：下のセリフ窓（ノベル風）＋右上のメニュー ===== */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.pane[data-pane=home] .hd{padding:0}
+.pane[data-pane=home] #standCv{height:min(600px,calc(100dvh - 250px));margin-bottom:0}
+.pane[data-pane=home] .hero{padding-top:52px}
+.affChip{position:absolute;left:12px;top:12px;margin:0;z-index:3}
+.menuB{position:absolute;right:12px;top:56px;z-index:4;width:44px;height:44px;border-radius:14px;background:#fffdf7ee;border:3px solid var(--ink);font-size:22px;font-weight:800;line-height:1}
+.homeMenu{position:absolute;right:12px;top:106px;z-index:5;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:16px;background:#fffdf7;border:3px solid var(--ink);box-shadow:0 6px 0 #3b2b4022;min-width:190px}
+.homeMenu[hidden]{display:none}
+.homeMenu button{text-align:left;min-height:44px;padding:8px 12px;border-radius:12px;background:#fff;border:2px solid #3b2b4022;font-size:14px;font-weight:800}
+.talkBox{margin:0 10px 10px;padding:10px 14px 12px;border-radius:18px;background:#fffdf7f2;border:3px solid var(--ink);box-shadow:0 5px 0 #3b2b4033;text-align:left;min-height:84px;position:relative;z-index:2}
+.talkName{display:flex;align-items:baseline;gap:8px;margin-bottom:4px}
+.talkName b{font-size:13px;color:#fff;background:#ff5c8a;border-radius:8px;padding:1px 10px}
+.talkName small{font-size:12px;opacity:.7}
+.talkText{font-size:16px;font-weight:800;line-height:1.5;min-height:1.5em}
+.talkText.idle{opacity:.55}
+#shop.zen .talkBox,#shop.zen .menuB,#shop.zen .homeMenu{display:none}
+html.lefty .menuB,html.lefty .homeMenu{right:auto;left:12px}html.lefty .affChip{left:auto;right:12px}
 /* ===== 拠点のタブ（下タブ6つ）===== */
 .tabc{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column}
 .pane{display:none;flex-direction:column;min-height:100%}
@@ -148,10 +163,9 @@ html.lefty .bgB{left:auto;right:12px}html.lefty #shop .pill{right:auto;left:12px
 .sky-evening{background:linear-gradient(#ff9e7a,#ffd3a1 45%,#9fcf6a 82%)!important}
 .sky-night{background:linear-gradient(#1f2350,#4a4a8a 45%,#5d8f55 82%)!important}
 .sky-night h1,.sky-night small{color:#fff}
-.zenB{position:absolute;left:12px;bottom:14px;z-index:3;font-size:12px;font-weight:800;padding:6px 10px;border-radius:99px;background:#fffdf7cc;border:2px solid #3b2b4055;min-height:36px}
-.skinGo{position:absolute;right:12px;bottom:14px;z-index:2;font-size:13px;font-weight:800;padding:8px 12px;border-radius:14px;background:#fffdf7ee;border:3px solid var(--ink);min-height:44px}
-#shop.zen #tabBar,#shop.zen .pill,#shop.zen .hd h1,#shop.zen .hd small,#shop.zen .skinGo{display:none}
-#shop.zen .zenB{opacity:.45}
+#shop.zen #tabBar,#shop.zen .pill,#shop.zen .affChip{display:none}
+.zenBack{display:none;position:absolute;left:12px;bottom:14px;z-index:3;font-size:12px;font-weight:800;padding:6px 12px;border-radius:99px;background:#fffdf7aa;border:2px solid #3b2b4055;min-height:40px}
+#shop.zen .zenBack{display:block}
 .misMini{display:block;width:100%;text-align:left;margin:12px 0 4px;padding:10px 12px;border-radius:14px;background:#fff;border:3px solid #3b2b4033;font-size:14px;font-weight:800;min-height:44px}
 .look{display:flex;justify-content:center;align-items:flex-end;gap:10px;margin:-14px 0 10px;background:linear-gradient(#bfe7ff,var(--grass));border-radius:18px;border:3px solid var(--ink);padding:8px 8px 0;position:relative}
 .look .mirror{height:190px;width:auto;display:block;translate:-9.5% 0}
@@ -162,16 +176,22 @@ html.lefty .bgB{left:auto;right:12px}html.lefty #shop .pill{right:auto;left:12px
   <div class="tabc" id="tabc">
   <section class="pane" data-pane="home">
     <div class="hd" id="homeSky">
-      <button class="zenB" id="zenBtn" aria-pressed="false">UIをかくす</button>
-      <h1>止まらないエリス！</h1>
-      <small id="titleTxt">拠点</small>
+      <h1 class="sr">止まらないエリス！</h1>
       <button class="affChip" id="affChip" aria-label="なかよし度"></button>
-      <button class="bgB" id="bgBtn" aria-label="ホームの背景を変える">🖼️ 背景</button>
+      <button class="menuB" id="homeMenuBtn" aria-expanded="false" aria-controls="homeMenu" aria-label="ホームのメニュー">⋯</button>
+      <div class="homeMenu" id="homeMenu" hidden>
+        <button id="homeSkin"></button>
+        <button id="bgBtn">🖼️ 背景を変える</button>
+        <button id="zenBtn" aria-pressed="false">👀 UIをかくす</button>
+      </div>
       <div class="hero">
         <canvas id="standCv" width="586" height="1000" role="button" aria-label="エリス（タッチするとしゃべります）"></canvas>
-        <div class="say" id="elisSay" aria-live="polite"></div>
       </div>
-      <button class="skinGo" id="homeSkin"></button>
+      <button class="zenBack" id="zenBack">UIを出す</button>
+      <div class="talkBox" id="talkBox">
+        <div class="talkName"><b>エリス</b><small id="titleTxt"></small></div>
+        <div class="talkText idle" id="elisSay" aria-live="polite">タッチすると、おしゃべりするよ！</div>
+      </div>
     </div>
   </section>
   <section class="pane" data-pane="stage">

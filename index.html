@@ -102,8 +102,6 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 @keyframes stamp{0%{transform:scale(3) rotate(-18deg);opacity:0}100%{transform:scale(1) rotate(-6deg);opacity:1}}
 .affChip{position:relative;display:inline-block;margin:6px auto 0;font-size:12px;font-weight:800;padding:4px 10px 8px;border-radius:99px;background:#fffdf7cc;border:2px solid #ff8fb8;color:#c2335f;overflow:hidden;min-height:30px}
 .affChip i{position:absolute;left:8px;right:8px;bottom:3px;height:3px;border-radius:2px;background:#ff5c8a;max-width:calc(100% - 16px)}
-.bgB{position:absolute;left:12px;top:62px;z-index:3;font-size:12px;font-weight:800;padding:6px 10px;border-radius:99px;background:#fffdf7cc;border:2px solid #3b2b4055;min-height:36px}
-#shop.zen .affChip,#shop.zen .bgB{display:none}
 .goalBox{margin:10px 0 0;padding:10px 12px;border-radius:14px;background:#fff;border:3px solid #3b2b4022;font-size:13px;line-height:1.7}
 .goalBox b{display:block;font-size:13px}.goalBox span{opacity:.7;font-size:12px}
 .goalBox div{opacity:.85}.goalBox div.ok{color:#c88a00;opacity:1}.goalBox em{font-style:normal;font-size:11px;margin-left:6px;opacity:.7}
@@ -124,8 +122,25 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 /* 文字を大きく・左手モード */
 html.bigtext .tabc,html.bigtext #result .card,html.bigtext #panel{zoom:1.12}
 html.lefty #pauseBtn{left:auto;right:12px}
-html.lefty .zenB{left:auto;right:12px}html.lefty .skinGo{right:auto;left:12px}
-html.lefty .bgB{left:auto;right:12px}html.lefty #shop .pill{right:auto;left:12px}
+html.lefty #shop .pill{right:auto;left:12px}
+/* ===== ホーム B案：下のセリフ窓（ノベル風）＋右上のメニュー ===== */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.pane[data-pane=home] .hd{padding:0}
+.pane[data-pane=home] #standCv{height:min(600px,calc(100dvh - 250px));margin-bottom:0}
+.pane[data-pane=home] .hero{padding-top:52px}
+.affChip{position:absolute;left:12px;top:12px;margin:0;z-index:3}
+.menuB{position:absolute;right:12px;top:56px;z-index:4;width:44px;height:44px;border-radius:14px;background:#fffdf7ee;border:3px solid var(--ink);font-size:22px;font-weight:800;line-height:1}
+.homeMenu{position:absolute;right:12px;top:106px;z-index:5;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:16px;background:#fffdf7;border:3px solid var(--ink);box-shadow:0 6px 0 #3b2b4022;min-width:190px}
+.homeMenu[hidden]{display:none}
+.homeMenu button{text-align:left;min-height:44px;padding:8px 12px;border-radius:12px;background:#fff;border:2px solid #3b2b4022;font-size:14px;font-weight:800}
+.talkBox{margin:0 10px 10px;padding:10px 14px 12px;border-radius:18px;background:#fffdf7f2;border:3px solid var(--ink);box-shadow:0 5px 0 #3b2b4033;text-align:left;min-height:84px;position:relative;z-index:2}
+.talkName{display:flex;align-items:baseline;gap:8px;margin-bottom:4px}
+.talkName b{font-size:13px;color:#fff;background:#ff5c8a;border-radius:8px;padding:1px 10px}
+.talkName small{font-size:12px;opacity:.7}
+.talkText{font-size:16px;font-weight:800;line-height:1.5;min-height:1.5em}
+.talkText.idle{opacity:.55}
+#shop.zen .talkBox,#shop.zen .menuB,#shop.zen .homeMenu{display:none}
+html.lefty .menuB,html.lefty .homeMenu{right:auto;left:12px}html.lefty .affChip{left:auto;right:12px}
 /* ===== 拠点のタブ（下タブ6つ）===== */
 .tabc{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column}
 .pane{display:none;flex-direction:column;min-height:100%}
@@ -148,10 +163,9 @@ html.lefty .bgB{left:auto;right:12px}html.lefty #shop .pill{right:auto;left:12px
 .sky-evening{background:linear-gradient(#ff9e7a,#ffd3a1 45%,#9fcf6a 82%)!important}
 .sky-night{background:linear-gradient(#1f2350,#4a4a8a 45%,#5d8f55 82%)!important}
 .sky-night h1,.sky-night small{color:#fff}
-.zenB{position:absolute;left:12px;bottom:14px;z-index:3;font-size:12px;font-weight:800;padding:6px 10px;border-radius:99px;background:#fffdf7cc;border:2px solid #3b2b4055;min-height:36px}
-.skinGo{position:absolute;right:12px;bottom:14px;z-index:2;font-size:13px;font-weight:800;padding:8px 12px;border-radius:14px;background:#fffdf7ee;border:3px solid var(--ink);min-height:44px}
-#shop.zen #tabBar,#shop.zen .pill,#shop.zen .hd h1,#shop.zen .hd small,#shop.zen .skinGo{display:none}
-#shop.zen .zenB{opacity:.45}
+#shop.zen #tabBar,#shop.zen .pill,#shop.zen .affChip{display:none}
+.zenBack{display:none;position:absolute;left:12px;bottom:14px;z-index:3;font-size:12px;font-weight:800;padding:6px 12px;border-radius:99px;background:#fffdf7aa;border:2px solid #3b2b4055;min-height:40px}
+#shop.zen .zenBack{display:block}
 .misMini{display:block;width:100%;text-align:left;margin:12px 0 4px;padding:10px 12px;border-radius:14px;background:#fff;border:3px solid #3b2b4033;font-size:14px;font-weight:800;min-height:44px}
 .look{display:flex;justify-content:center;align-items:flex-end;gap:10px;margin:-14px 0 10px;background:linear-gradient(#bfe7ff,var(--grass));border-radius:18px;border:3px solid var(--ink);padding:8px 8px 0;position:relative}
 .look .mirror{height:190px;width:auto;display:block;translate:-9.5% 0}
@@ -162,16 +176,22 @@ html.lefty .bgB{left:auto;right:12px}html.lefty #shop .pill{right:auto;left:12px
   <div class="tabc" id="tabc">
   <section class="pane" data-pane="home">
     <div class="hd" id="homeSky">
-      <button class="zenB" id="zenBtn" aria-pressed="false">UIをかくす</button>
-      <h1>止まらないエリス！</h1>
-      <small id="titleTxt">拠点</small>
+      <h1 class="sr">止まらないエリス！</h1>
       <button class="affChip" id="affChip" aria-label="なかよし度"></button>
-      <button class="bgB" id="bgBtn" aria-label="ホームの背景を変える">🖼️ 背景</button>
+      <button class="menuB" id="homeMenuBtn" aria-expanded="false" aria-controls="homeMenu" aria-label="ホームのメニュー">⋯</button>
+      <div class="homeMenu" id="homeMenu" hidden>
+        <button id="homeSkin"></button>
+        <button id="bgBtn">🖼️ 背景を変える</button>
+        <button id="zenBtn" aria-pressed="false">👀 UIをかくす</button>
+      </div>
       <div class="hero">
         <canvas id="standCv" width="586" height="1000" role="button" aria-label="エリス（タッチするとしゃべります）"></canvas>
-        <div class="say" id="elisSay" aria-live="polite"></div>
       </div>
-      <button class="skinGo" id="homeSkin"></button>
+      <button class="zenBack" id="zenBack">UIを出す</button>
+      <div class="talkBox" id="talkBox">
+        <div class="talkName"><b>エリス</b><small id="titleTxt"></small></div>
+        <div class="talkText idle" id="elisSay" aria-live="polite">タッチすると、おしゃべりするよ！</div>
+      </div>
     </div>
   </section>
   <section class="pane" data-pane="stage">
@@ -1955,7 +1975,7 @@ function applyOpts(){const o=sv.opt;document.documentElement.classList.toggle('b
 function renderShop(){
  const s=stats(),d=derive(s);
  $('#coinPill').textContent=sv.coins+' G';
- {const t=ACHS.find(a=>a.id===sv.title);$('#titleTxt').textContent=t?'称号「'+t.name+'」':'拠点'}
+ {const t=ACHS.find(a=>a.id===sv.title);$('#titleTxt').textContent=t?'称号「'+t.name+'」':''}
  renderExtra();renderQuality();renderGacha();renderTabs();
  $('#bestTxt').textContent=(sv.cleared>=STAGES.length?'全ステージクリア！ ':'')+(sv.best?`ベスト記録 ${sv.best} m・ベストスコア ${(sv.bestScore||0).toLocaleString()} pt`:'まずは一回転がってみよう');
  const rows=[['atk','攻撃力',s.atk,'敵を吹き飛ばす基礎威力'],['spd','スピード',s.spd,`最高速 ${d.top}・減速耐性 ${Math.round(d.keep*100)}%`],['cute','かわいさ',s.cute,`おひねり ×${d.mult.toFixed(2)}・応援${s.cute>=10?'＋回復':''}`]];
@@ -1980,7 +2000,10 @@ const SAY={
  back:['ただいま〜！','目が回った〜','もう一回、転がろっか！']};
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 let sayT=0,lastTouch=0;
-function elisSay(t){const b=$('#elisSay');b.textContent=t;b.classList.add('on');clearTimeout(sayT);sayT=setTimeout(()=>b.classList.remove('on'),2400)}
+// セリフはホーム下のセリフ窓に出す（B案）。1文字ずつ表示し、次のセリフまで残す
+function elisSay(t){const b=$('#elisSay');b.classList.remove('idle');clearInterval(sayT);let i=0;
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches){b.textContent=t;return}
+ b.textContent='';sayT=setInterval(()=>{i++;b.textContent=t.slice(0,i);if(i>=t.length)clearInterval(sayT)},35)}
 function elisMove(cls){standWake();standAct(cls==='spin'?'spin':'hop',false)}   // 動きは 87_stand_act.js の standAct にまとめた
 // #shop の縦スクロールと競合しない 10px 閾値・長押し除外のタップ判定
 {const scv=$('#standCv');scv.style.touchAction='pan-y';let tap=null;
@@ -2453,7 +2476,8 @@ function setTab(t){
  document.querySelectorAll('#tabBar [data-tab]').forEach(b=>{const on=b.dataset.tab===t;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
  $('#tabc').scrollTop=0;if(t!=='home')setZen(false);updSky();renderTabs();
 }
-function setZen(on){$('#shop').classList.toggle('zen',on);const b=$('#zenBtn');b.textContent=on?'UIを出す':'UIをかくす';b.setAttribute('aria-pressed',on?'true':'false')}
+function setZen(on){$('#shop').classList.toggle('zen',on);$('#zenBtn').setAttribute('aria-pressed',on?'true':'false');homeMenu(false)}
+function homeMenu(open){const m=$('#homeMenu');m.hidden=!open;$('#homeMenuBtn').setAttribute('aria-expanded',open?'true':'false')}
 // 空の色：朝5〜9時・昼9〜16時・夕方16〜19時・夜19〜5時（端末の時計）
 function skyOf(h){return h>=5&&h<9?'morning':h>=9&&h<16?'day':h>=16&&h<19?'evening':'night'}
 function updSky(){const el=$('#homeSky'),k='sky-'+skyOf(new Date().getHours());if(!el.classList.contains(k)){el.classList.remove('sky-morning','sky-day','sky-evening','sky-night');el.classList.add(k)}}
@@ -2463,7 +2487,7 @@ function renderTabs(){
  renderAff();applyHomeBg();renderGoals();
  if(guideCheck()&&$('#shop').dataset.tab==='stage'&&!guideCheck.said){guideCheck.said=1;setTimeout(()=>toast('ゴールドがたまったよ！ 下の「強化」で攻撃力を上げてみよう'),600)}
  const sk=sv.skin&&sv.skins.includes(sv.skin)?SKINS.find(x=>x.id===sv.skin):null,ar=ARMORS.find(x=>x.id===sv.a);
- $('#homeSkin').textContent='👗 '+(sk?sk.name:ar?ar.name:'きがえる')+' ＞';
+ $('#homeSkin').textContent='👗 着替える（'+(sk?sk.name:ar?ar.name:'')+'）';
  if(sv.mis&&sv.mis.slots)$('#misMini').textContent=`📋 ミッション ${sv.mis.slots.length}つ挑戦中（ランク ${misRank()}）＞`;
  const dot={
   up:['atk','spd','cute'].some(k=>sv.coins>=upCost(sv.L[k])),
@@ -2493,10 +2517,13 @@ $('#eqSeg').addEventListener('click',e=>{const b=e.target.closest('[data-sub]');
 $('#tabBar').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;audioInit();setTab(b.dataset.tab);SE.ui()});
 $('#shop').addEventListener('click',e=>{
  const g=e.target.closest('[data-go]');if(g){setTab(g.dataset.go);if(g.dataset.sub)setSub(g.dataset.sub);SE.ui();return}
+ if(e.target.closest('#homeMenuBtn')){homeMenu($('#homeMenu').hidden);SE.ui();return}
+ if(!e.target.closest('#homeMenu'))homeMenu(false);
+ if(e.target.closest('#zenBack')){setZen(false);SE.ui();return}
  if(e.target.closest('#misMini')){setTab('rec');SE.ui();return}
- if(e.target.closest('#homeSkin')){setTab('eq');setSub('s');SE.ui();return}
- if(e.target.closest('#bgBtn')){nextHomeBg();SE.ui();return}
- if(e.target.closest('#zenBtn')){setZen(!$('#shop').classList.contains('zen'));SE.ui();return}
+ if(e.target.closest('#homeSkin')){homeMenu(false);setTab('eq');setSub('s');SE.ui();return}
+ if(e.target.closest('#bgBtn')){nextHomeBg();homeMenu(false);SE.ui();return}
+ if(e.target.closest('#zenBtn')){setZen(true);SE.ui();return}
  if($('#shop').classList.contains('zen')&&e.target.closest('#homeSky')&&!e.target.closest('#standCv'))setZen(false);
 });
 if(IS_DEV)$('#layerSec').hidden=false;   // レイヤーの確認はテスト版だけ
