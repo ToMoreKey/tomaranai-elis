@@ -32,6 +32,7 @@ JS_ORDER = [
     'js/70_render.js',
     'js/80_result.js',
     'js/82_mini.js',
+    'js/83_polish.js',
     'js/85_shop.js',
     'js/86_extra.js',
     'js/87_stand_act.js',

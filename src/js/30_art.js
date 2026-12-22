@@ -46,8 +46,11 @@ const IMG={};
 // 当たったときに白く光らせるための、白いシルエット（ボスごとに1回だけ作る）
 const WHITE={};
 function whiteOf(key,img){if(!WHITE[key]){const[c,g]=cv2d(img.width,img.height);g.drawImage(img,0,0);g.globalCompositeOperation='source-in';g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);WHITE[key]=c}return WHITE[key]}
-function loadArt(){const list=[];(function walk(o){for(const k in o){const v=o[k];if(typeof v==='string')list.push(v);else if(typeof v==='object')walk(v)}})(ART);
- return Promise.all(list.filter(src=>HAVE.has(src)).map(src=>new Promise(res=>{const i=new Image();i.onload=()=>{IMG[src]=i;res()};i.onerror=()=>res();i.src=src})))}
+// 読み込み：first=true なら、エリスの素体と今の装備（防具・武器・小物・コスチューム）だけを先に読む（最初の表示を早く）。
+// 残りは first=false で後から読む
+function loadArt(first){const list=[];(function walk(o){for(const k in o){const v=o[k];if(typeof v==='string')list.push(v);else if(typeof v==='object')walk(v)}})(ART);
+ const mine=[sv.a,sv.w,sv.acc,sv.skin].filter(Boolean).map(id=>'_'+id+'.webp'),need=src=>src.includes('/elis/')||mine.some(m=>src.endsWith(m));
+ return Promise.all(list.filter(src=>HAVE.has(src)&&!IMG[src]&&(first===undefined||need(src)===first)).map(src=>new Promise(res=>{const i=new Image();i.onload=()=>{IMG[src]=i;res()};i.onerror=()=>res();i.src=src})))}
 function cv2d(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return[c,c.getContext('2d')]}
 function tinted(mask,col,w,h){const[c,g]=cv2d(w,h);g.drawImage(mask,0,0,w,h);g.globalCompositeOperation='multiply';g.fillStyle=col;g.fillRect(0,0,w,h);g.globalCompositeOperation='destination-in';g.drawImage(mask,0,0,w,h);return c}
 function buildSet(kind){

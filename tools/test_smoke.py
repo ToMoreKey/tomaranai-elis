@@ -42,6 +42,8 @@ def run_page(pg, url, key, dev=False):
     check('出発ボタンが有効', pg.is_enabled('#start'))
     check('拠点は下タブ6つで、開いたらホーム', pg.evaluate("document.querySelectorAll('#tabBar [data-tab]').length==6&&document.querySelector('#shop').dataset.tab=='home'&&!document.querySelector('#start').offsetParent"))
     pg.evaluate("document.querySelector('#tabBar [data-tab=rec]').click()")
+    check('ホームになかよし度と背景ボタン・ステージタブに★目標の欄がある', pg.evaluate("!!document.querySelector('#affChip')&&!!document.querySelector('#bgBtn')&&!!document.querySelector('#goalBox')"))
+    check('設定に画面の揺れ・文字の大きさ・左手モードがある', pg.evaluate("['shake','big','left'].every(k=>document.querySelector('[data-opt='+k+']'))"))
     if dev:
         before = pg.evaluate(f"()=>JSON.parse(localStorage.getItem('{key}')||'{{}}').coins||0")
         pg.click('#devGold'); pg.wait_for_timeout(200)

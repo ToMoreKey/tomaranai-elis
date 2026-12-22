@@ -40,6 +40,7 @@ function spawnRow(){
  const gap=t=>Math.max(150,R.v*t); // 次の列までの距離＝今の速さ×秒数（速いほど間隔も広がる）
  const lanes=[...Array(n).keys()].sort(()=>Math.random()-.5);
  const lx=i=>road.l+(i+.5)*lw;
+ if(eventRow(n,lx,gap))return;   // 道中の山場（83_polish.js）
  if(ST.id===3){const r3=Math.random();
   if(r3<.18){R.objs.push({k:'rail',x:lx(lanes[0]),y:-H*.7,len:H*.65,r:lw*.36});R.next+=gap(.75);return}
   if(r3<.38){const hole=lanes[0],g2=Math.random()<.5?lanes[1]:-1;

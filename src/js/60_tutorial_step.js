@@ -55,6 +55,7 @@ function hurt(msg){
 function step(dt){
  R.t+=dt;
  const top=D.top;
+ polishStep(dt);
  if(R.intro>0){R.intro-=dt;R.v=Math.min(240,R.v+420*dt)}
  else if(R.end>0){R.end-=dt;R.v=Math.max(0,R.v-400*dt);if(R.end<=0)finish();}
  else{
@@ -122,9 +123,9 @@ function step(dt){
    const dmg=R.pu.giant>0?1e9:S.atk*(1+R.v/300);
    if(dmg>=o.hp){
     o.fly={vx:dx*4+rnd(-60,60),vy:-rnd(700,950)*U,s:1,a:0,va:rnd(-12,12)};o.hit=1;
-    R.kills++;R.combo++;dexKill(o.k);R.score+=100*R.combo;if(S.pico)SE.pico();R.maxCombo=Math.max(R.maxCombo,R.combo);
+    R.kills++;R.combo++;feverCheck();dexKill(o.k);R.score+=100*R.combo;if(S.pico)SE.pico();R.maxCombo=Math.max(R.maxCombo,R.combo);
     R.v=Math.min(top*1.2,R.v+22+R.combo*6);
-    const g=R.boss?0:o.gold*D.mult*ST.coin*(R.pu.x2>0?2:1);R.coins+=g;if(g)coinFly(o.x,o.y);   // ボス戦中の敵はコインを落とさない（ボスを倒した報酬はある）if(R.combo>=5)shake(2+Math.min(4,R.combo*.2),.08);
+    const g=R.boss?0:o.gold*D.mult*ST.coin*(R.pu.x2>0?2:1)*feverMul();R.coins+=g;if(g)coinFly(o.x,o.y);   // ボス戦中の敵はコインを落とさない（ボスを倒した報酬はある）if(R.combo>=5)shake(2+Math.min(4,R.combo*.2),.08);
     txt(o.x,o.y-20,R.combo>1?R.combo+'コンボ！':'ドカーン！','#fff',R.combo>1?26:24);SE.smash(R.combo);
     burst(o.x,o.y,o.k==='hard'?'#c9d6e3':'#7fe07a',14,380);
    }else{

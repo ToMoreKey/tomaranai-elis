@@ -23,7 +23,8 @@ function syncPauseBtn(){$('#pauseBtn').classList.toggle('on',state==='run'&&!!R&
 
 // ---------- 手触り：画面の揺れ・ヒットストップ・ゴールドの吸い込み ----------
 const FX={shake:0,amp:0,stop:0};
-function shake(amp,t){if(matchMedia('(prefers-reduced-motion: reduce)').matches)amp*=.3;FX.amp=Math.max(FX.amp*(FX.shake>0?1:0),amp);FX.shake=Math.max(FX.shake,t)}
+function shake(amp,t){if(sv.opt.shake===0)return;   // 設定「画面の揺れ」OFF
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)amp*=.3;FX.amp=Math.max(FX.amp*(FX.shake>0?1:0),amp);FX.shake=Math.max(FX.shake,t)}
 function hitstop(t){FX.stop=Math.max(FX.stop,t)}
 function shakeOffset(dt){if(FX.shake<=0)return[0,0];FX.shake=Math.max(0,FX.shake-dt);const k=FX.amp*Math.min(1,FX.shake*6);return[(Math.random()*2-1)*k,(Math.random()*2-1)*k]}
 // 拾ったゴールドが右上の所持金へ飛んでいく
