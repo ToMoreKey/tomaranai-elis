@@ -105,7 +105,7 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 .goalBox{margin:10px 0 0;padding:10px 12px;border-radius:14px;background:#fff;border:3px solid #3b2b4022;font-size:13px;line-height:1.7}
 .goalBox b{display:block;font-size:13px}.goalBox span{opacity:.7;font-size:12px}
 .goalBox div{opacity:.85}.goalBox div.ok{color:#c88a00;opacity:1}.goalBox em{font-style:normal;font-size:11px;margin-left:6px;opacity:.7}
-#tabBar button.guide::before{content:'👇';position:absolute;top:-30px;left:50%;font-size:26px;transform:translateX(-50%);animation:guide 1s ease-in-out infinite}
+#tabBar button.guide::before{content:'👇';position:absolute;top:-36px;left:50%;font-size:30px;transform:translateX(-50%);animation:guide 1s ease-in-out infinite}
 #stats .up.guide{animation:guidePulse 1s ease-in-out infinite;box-shadow:0 0 0 4px #ffd23f}
 #tabBar button.guide.on::before{display:none}
 @keyframes guide{50%{transform:translate(-50%,-8px)}}
@@ -126,7 +126,7 @@ html.lefty #shop .pill{right:auto;left:12px}
 /* ===== ホーム B案：下のセリフ窓（ノベル風）＋右上のメニュー ===== */
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .pane[data-pane=home] .hd{padding:0}
-.pane[data-pane=home] #standCv{height:min(600px,calc(100dvh - 250px));margin-bottom:0}
+.pane[data-pane=home] #standCv{height:min(600px,calc(100dvh - 306px));margin-bottom:0}
 .pane[data-pane=home] .hero{padding-top:52px}
 .affChip{position:absolute;left:12px;top:12px;margin:0;z-index:3}
 .bgB{position:absolute;left:12px;top:56px;z-index:3;font-size:12px;font-weight:800;padding:6px 10px;border-radius:99px;background:#fffdf7cc;border:2px solid #3b2b4055;min-height:36px}
@@ -149,11 +149,11 @@ html.lefty .zenB{left:auto;right:12px}html.lefty .skinGo{right:auto;left:12px}ht
 .pane[data-pane=stage] .go{position:sticky}
 #shop .pill{z-index:3}
 #tabBar{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:#fffdf7;border-top:3px solid var(--ink);padding-bottom:env(safe-area-inset-bottom)}
-#tabBar button{position:relative;min-height:56px;font-size:11px;font-weight:800;color:#3b2b40aa;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:4px 0}
-#tabBar i{font-style:normal;font-size:20px;line-height:1.1;filter:grayscale(.6);opacity:.8}
+#tabBar button{position:relative;min-height:112px;font-size:15px;font-weight:800;color:#3b2b40aa;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:8px 0}
+#tabBar i{font-style:normal;font-size:38px;line-height:1.1;filter:grayscale(.6);opacity:.8}
 #tabBar button.on{color:var(--ink);background:var(--sun)}
 #tabBar button.on i{filter:none;opacity:1}
-#tabBar button.dot::after{content:'';position:absolute;top:6px;right:calc(50% - 18px);width:9px;height:9px;border-radius:50%;background:#ff3b5c;border:2px solid #fff}
+#tabBar button.dot::after{content:'';position:absolute;top:12px;right:calc(50% - 28px);width:14px;height:14px;border-radius:50%;background:#ff3b5c;border:2px solid #fff}
 /* ホーム：エリスを眺める画面。空の色は時間帯で変わる */
 .pane[data-pane=home] .hd{flex:1;display:flex;flex-direction:column;padding-top:14px;transition:background 1.2s}
 .pane[data-pane=home] .hero{flex:1;align-items:flex-end}

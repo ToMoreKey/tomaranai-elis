@@ -45,7 +45,7 @@ JS_ORDER = [
 
 PROD_KEY = "const KEY='elis-mvp-v1';"
 DEV_KEY = "const KEY='elis-dev-v1';"
-DEV_BADGE = ('<div id="devBadge" style="position:fixed;left:6px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:9;opacity:.85;'
+DEV_BADGE = ('<div id="devBadge" style="position:fixed;left:6px;bottom:calc(126px + env(safe-area-inset-bottom));z-index:9;opacity:.85;'
              'background:#ff5c8a;color:#fff;font:800 10px sans-serif;padding:2px 8px;border-radius:8px;'
              'pointer-events:none;white-space:nowrap">TEST版 <span class="ver" style="font-weight:500;opacity:.9">__BUILD_VER__</span></div>')
 # __BUILD_VER__ は公開時に tools/make_site.py が「コミットの短いID・日時（日本時間）」に置き換える。手元のビルドでは「手元ビルド」と表示
