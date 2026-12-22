@@ -1,6 +1,6 @@
 {
- "name": "止まらないエリス！",
- "short_name": "エリス",
+ "name": "[TEST] 止まらないエリス！",
+ "short_name": "TEST エリス",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",

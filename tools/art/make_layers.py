@@ -299,6 +299,22 @@ def fix_wave_hand():
         t[..., :3] = cv2.inpaint(np.ascontiguousarray(t[..., :3]), h2 * 255, 9, cv2.INPAINT_TELEA)
         Image.fromarray(t, 'RGBA').save(os.path.join(d, 'stand_tail_' + side + '.webp'), quality=88, method=4)
 
+    # 止まっているときに素体と同じ見た目になるよう、毛束のまわり（25px・肩より上）では、毛束なし素体を素体の髪に置き換え、
+    # 毛束と素体のすき間（素体では髪がある所）も素体の髪で埋める。毛束なし素体（描き直し）の横髪の線がずれて、
+    # 髪が二重に見えたり、すき間から背景が透けたりしないように
+    nt3, tl3, tr3 = rd('stand_base_notails'), rd('stand_tail_l'), rd('stand_tail_r')
+    tm = ((tl3[..., 3] > 20) | (tr3[..., 3] > 20)).astype(np.uint8)
+    zone2 = cv2.dilate(tm, ell(51)) > 0; zone2[380:] = False
+    rest_a = np.maximum(np.maximum(tl3[..., 3], tr3[..., 3]), nt3[..., 3])
+    core = cv2.erode(tm, ell(9)) > 0
+    side = zone2 & ~core & (base[..., 3] > 128) & (nt3[..., 3] > 60)       # 毛束なし素体の横髪 → 素体の色・線にそろえる
+    holes = zone2 & (base[..., 3] > 128) & (rest_a < 160) & ~(cv2.dilate(body.astype(np.uint8), ell(15)) > 0)   # すき間 → 動く毛束のほうに足す（手のまわりは除く）
+    nt3[side] = base[side]
+    Image.fromarray(nt3, 'RGBA').save(os.path.join(d, 'stand_base_notails.webp'), quality=88, method=4)
+    xs = np.arange(base.shape[1])[None, :]
+    for side_k, t3, sel in (('l', tl3, holes & (xs < base.shape[1] // 2)), ('r', tr3, holes & (xs >= base.shape[1] // 2))):
+        t3[sel] = base[sel]
+        Image.fromarray(t3, 'RGBA').save(os.path.join(d, 'stand_tail_' + side_k + '.webp'), quality=88, method=4)
     # 毛束の付け根の静止コピー（揺れた毛束と横髪のすき間を埋める）。毛束なし素体の頭のすぐ近く（15px・肩より上）だけにして、
     # 毛束が揺れても外側に「二重の髪」が見えないようにする
     nt2, tl, tr = rd('stand_base_notails'), rd('stand_tail_l'), rd('stand_tail_r')
