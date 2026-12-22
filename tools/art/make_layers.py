@@ -165,6 +165,29 @@ def mouth_fill(path, expr_full, base_img):
     Image.fromarray(im, 'RGBA').save(path, quality=88, method=4)
 
 
+def fill_small_holes(path, full, max_area=350, under=None):
+    """衣装の差分にあいた小さな穴（白いフリルや金属のハイライトが背景の白と間違われて抜けた所）を、
+    衣装の絵の色で埋めて不透明にする。腕と体のすき間のような大きなすき間は残す"""
+    im = np.array(Image.open(path).convert('RGBA'))
+    m = (im[..., 3] > 128).astype(np.uint8)
+    if under is not None:                # 下に重なる素体もふくめて囲まれている穴を探す
+        m = m | (under[..., 3] > 128).astype(np.uint8)
+    n, lab, st, _ = cv2.connectedComponentsWithStats(1 - m, 4)
+    fill = np.zeros_like(m)
+    for i in range(1, n):
+        x, y, w, h, a = st[i]
+        if a > max_area or x == 0 or y == 0 or x + w >= m.shape[1] or y + h >= m.shape[0]:
+            continue
+        fill[lab == i] = 1
+    if not fill.any():
+        return 0
+    fill = cv2.dilate(fill, np.ones((3, 3), np.uint8)) & (full[..., 3] > 128)
+    sel = fill > 0
+    im[sel, :3] = full[sel, :3]; im[sel, 3] = 255
+    Image.fromarray(im, 'RGBA').save(path, quality=88, method=4)
+    return int(sel.sum())
+
+
 def eyes_only(path):
     im = np.array(Image.open(path).convert('RGBA'))
     m = np.zeros(im.shape[:2], np.uint8)
@@ -232,6 +255,104 @@ def drop_thin(path, thin_any=False, top=None, rel=None, hairish=False):
     Image.fromarray(im, 'RGBA').save(path, quality=88, method=4)
 
 
+def fix_wave_hand():
+    """毛束なし画像（AIで描き直し）の振っている手は、素体の手と位置がずれている。
+    そのままだと毛束に残る素体の手と合わせて手が二つに見えるので、
+    毛束なし画像の腕と手を素体の腕と手に置き換え、毛束からは手を消して髪の色で塗りつぶす"""
+    d = os.path.join(OUT, 'elis')
+    rd = lambda n: np.array(Image.open(os.path.join(d, n + '.webp')).convert('RGBA'))
+    base, nt = rd('stand_base'), rd('stand_base_notails')
+    x0, x1, y0, y1 = 430, base.shape[1], 230, 380                     # 振っている手と袖のまわり
+    ell = lambda r: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (r, r))
+    def part(img, cond):
+        m = np.zeros(img.shape[:2], np.uint8); m[y0:y1, x0:x1] = cond[y0:y1, x0:x1]
+        n, lab, st, _ = cv2.connectedComponentsWithStats(m)
+        if n <= 1: return m
+        m = (lab == 1 + int(np.argmax(st[1:, 4]))).astype(np.uint8)
+        m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, ell(9))
+        ff = m.copy(); fm = np.zeros((m.shape[0] + 2, m.shape[1] + 2), np.uint8); cv2.floodFill(ff, fm, (0, 0), 1)
+        return cv2.dilate(m | (1 - ff), ell(5))                      # 輪郭線までふくめる
+    def masks(img):
+        hs = cv2.cvtColor(np.ascontiguousarray(img[..., :3]), cv2.COLOR_RGB2HSV); op = img[..., 3] > 200
+        skin = (hs[..., 1] < 70) & (hs[..., 2] > 200) & op
+        sleeve = (hs[..., 0] > 95) & (hs[..., 0] < 135) & (hs[..., 2] < 140) & op
+        return part(img, skin.astype(np.uint8)), part(img, sleeve.astype(np.uint8))
+    bh, bs = masks(base); nh, ns = masks(nt)
+    body = (bh | bs) > 0
+    out = nt.copy()
+    out[((cv2.dilate(nh, ell(11)) | ns) > 0) & ~body, 3] = 0         # ずれた手（輪郭線まで）と袖を消す
+    out[body] = base[body]                                            # 素体の手・袖を入れる
+    sub = (out[y0:y1, x0:x1, 3] > 20).astype(np.uint8)                # 消し残りの小さなかけら（指先など）を消す
+    n, lab, st, _ = cv2.connectedComponentsWithStats(sub)
+    for i in range(1, n):
+        if st[i, 4] < 120: out[y0:y1, x0:x1, 3][lab == i] = 0
+    Image.fromarray(out, 'RGBA').save(os.path.join(d, 'stand_base_notails.webp'), quality=88, method=4)
+    hide = cv2.dilate(body.astype(np.uint8), ell(7))
+    for side in 'lr':
+        t = rd('stand_tail_' + side)
+        n4, l4, s4, _ = cv2.connectedComponentsWithStats((t[..., 3] > 20).astype(np.uint8))
+        for i4 in range(1, n4):                                       # 毛束から離れた小さなかけらを消す（揺れると浮いて見える）
+            if s4[i4, 4] < 400: t[l4 == i4, 3] = 0
+        h2 = hide & (t[..., 3] > 0)
+        if not h2.any():
+            Image.fromarray(t, 'RGBA').save(os.path.join(d, 'stand_tail_' + side + '.webp'), quality=88, method=4); continue
+        t[..., :3] = cv2.inpaint(np.ascontiguousarray(t[..., :3]), h2 * 255, 9, cv2.INPAINT_TELEA)
+        Image.fromarray(t, 'RGBA').save(os.path.join(d, 'stand_tail_' + side + '.webp'), quality=88, method=4)
+
+    # 止まっているときに素体と同じ見た目になるよう、毛束のまわり（25px・肩より上）では、毛束なし素体を素体の髪に置き換え、
+    # 毛束と素体のすき間（素体では髪がある所）も素体の髪で埋める。毛束なし素体（描き直し）の横髪の線がずれて、
+    # 髪が二重に見えたり、すき間から背景が透けたりしないように
+    nt3, tl3, tr3 = rd('stand_base_notails'), rd('stand_tail_l'), rd('stand_tail_r')
+    tm = ((tl3[..., 3] > 20) | (tr3[..., 3] > 20)).astype(np.uint8)
+    zone2 = cv2.dilate(tm, ell(51)) > 0; zone2[380:] = False
+    rest_a = np.maximum(np.maximum(tl3[..., 3], tr3[..., 3]), nt3[..., 3])
+    core = cv2.erode(tm, ell(9)) > 0
+    side = zone2 & ~core & (base[..., 3] > 128) & (nt3[..., 3] > 60)       # 毛束なし素体の横髪 → 素体の色・線にそろえる
+    holes = zone2 & (base[..., 3] > 128) & (rest_a < 160) & ~(cv2.dilate(body.astype(np.uint8), ell(15)) > 0)   # すき間 → 動く毛束のほうに足す（手のまわりは除く）
+    nt3[side] = base[side]
+    Image.fromarray(nt3, 'RGBA').save(os.path.join(d, 'stand_base_notails.webp'), quality=88, method=4)
+    xs = np.arange(base.shape[1])[None, :]
+    for side_k, t3, sel in (('l', tl3, holes & (xs < base.shape[1] // 2)), ('r', tr3, holes & (xs >= base.shape[1] // 2))):
+        t3[sel] = base[sel]
+        Image.fromarray(t3, 'RGBA').save(os.path.join(d, 'stand_tail_' + side_k + '.webp'), quality=88, method=4)
+    # 毛束の付け根の静止コピー（揺れた毛束と横髪のすき間を埋める）。毛束なし素体の頭のすぐ近く（15px・肩より上）だけにして、
+    # 毛束が揺れても外側に「二重の髪」が見えないようにする
+    nt2, tl, tr = rd('stand_base_notails'), rd('stand_tail_l'), rd('stand_tail_r')
+    near = cv2.dilate((nt2[..., 3] > 128).astype(np.uint8), ell(31)) > 0
+    near[240:] = False                      # 頭のまわりだけ（肩より下は揺れた毛束の外に残って二重に見える）
+    back = np.zeros_like(tl)
+    for t in (tl, tr):
+        sel = near & (t[..., 3] > 0)
+        back[sel] = t[sel]
+    back[..., 3] = (back[..., 3] * cv2.GaussianBlur(near.astype(np.float32), (0, 0), 4)).astype(np.uint8)
+    Image.fromarray(back, 'RGBA').save(os.path.join(d, 'stand_tail_back.webp'), quality=88, method=4)
+
+def strip_hair_bits():
+    """防具・武器・コスチュームの立ち絵の差分に混じった髪のかけら（衣装の絵で毛束の描き方が違った所）を消す。
+    静止したまま残ると、揺れる毛束と合わせて髪が二重に見えるため。毛束のある範囲にある、
+    服や武器の本体とつながっていない小さなかけらだけを消す"""
+    d = os.path.join(OUT, 'elis')
+    rd = lambda p: np.array(Image.open(p).convert('RGBA'))
+    tails = np.zeros(rd(os.path.join(d, 'stand_base.webp')).shape[:2], np.uint8)
+    for side in 'lr':
+        tails |= (rd(os.path.join(d, 'stand_tail_' + side + '.webp'))[..., 3] > 20).astype(np.uint8)
+    base = rd(os.path.join(d, 'stand_base.webp'))
+    hb = cv2.cvtColor(np.ascontiguousarray(base[..., :3]), cv2.COLOR_RGB2HSV)
+    hair_base = ((hb[..., 0] >= 10) & (hb[..., 0] <= 34) & (hb[..., 1] > 50) & (hb[..., 2] > 120) & (base[..., 3] > 128))
+    zone = cv2.dilate(tails | (hair_base & (np.arange(base.shape[0])[:, None] < 300)).astype(np.uint8), np.ones((9, 9), np.uint8)) > 0
+    for folder in ('armor', 'weapon', 'skin'):     # 小物は頭の上にあって小さいので対象にしない
+        for path in glob.glob(os.path.join(OUT, folder, 'stand_*.webp')):
+            im = rd(path)
+            # 服や武器の本体とつながっていない、毛束の範囲にある小さなかけら（髪の筋）だけを消す。
+            # 色では消さない（レインコートの黄色や着ぐるみの茶色を髪と間違えるため）
+            n, lab, st, _ = cv2.connectedComponentsWithStats((im[..., 3] > 20).astype(np.uint8))
+            for i in range(1, n):
+                if st[i, 4] >= 1500: continue
+                comp = lab == i
+                if (comp & zone).sum() >= .7 * st[i, 4]: im[comp, 3] = 0
+            Image.fromarray(im, 'RGBA').save(path, quality=88, method=4)
+
+
 def main():
     made = []
     for kind, saver in (('stand', save_stand), ('roll', save_roll)):
@@ -261,9 +382,13 @@ def main():
                 lay[..., 3] = np.maximum(lay[..., 3], np.minimum(cv2.GaussianBlur(inner * 255, (5, 5), 0), full[..., 3]))
                 saver(up(lay), os.path.join(OUT, 'armor', nm + '.webp'))
                 drop_thin(os.path.join(OUT, 'armor', nm + '.webp'), thin_any=True, hairish=True)
+                tmpf = os.path.join(tempfile.gettempdir(), nm + '_full.png'); saver(up(full), tmpf)
+                tmpr = os.path.join(tempfile.gettempdir(), nm + '_ref.png'); saver(up(ref), tmpr)
+                fill_small_holes(os.path.join(OUT, 'armor', nm + '.webp'), np.array(Image.open(tmpf).convert('RGBA')),
+                                 under=np.array(Image.open(tmpr).convert('RGBA')))
             elif re.match(kind + r'_weapon_', nm):
                 saver(up(diff_layer(ref, full, int(1500 * k * k), drop_navy=(kind == 'roll'), open_k=7 if small else 3, hole_max=1500 if small else None)), os.path.join(OUT, 'weapon', nm + '.webp'))
-                drop_thin(os.path.join(OUT, 'weapon', nm + '.webp'))
+                drop_thin(os.path.join(OUT, 'weapon', nm + '.webp'), thin_any=True)   # 体の輪郭のずれ（細い線）は大きくても消す
             elif re.match(kind + r'_skin_', nm):
                 # コスチューム（見た目だけの衣装）：防具と同じ作り方
                 lay = diff_layer(ref, full, int(3000 * k * k), open_k=7 if small else 3, hole_max=1500 if small else None)
@@ -272,6 +397,10 @@ def main():
                 lay[..., 3] = np.maximum(lay[..., 3], np.minimum(cv2.GaussianBlur(inner * 255, (5, 5), 0), full[..., 3]))
                 saver(up(lay), os.path.join(OUT, 'skin', nm + '.webp'))
                 drop_thin(os.path.join(OUT, 'skin', nm + '.webp'), thin_any=True, hairish=True)
+                tmpf = os.path.join(tempfile.gettempdir(), nm + '_full.png'); saver(up(full), tmpf)
+                tmpr = os.path.join(tempfile.gettempdir(), nm + '_ref.png'); saver(up(ref), tmpr)
+                fill_small_holes(os.path.join(OUT, 'skin', nm + '.webp'), np.array(Image.open(tmpf).convert('RGBA')),
+                                 under=np.array(Image.open(tmpr).convert('RGBA')))
             elif re.match(kind + r'_acc_', nm):
                 saver(up(diff_layer(ref, full, int(150 * k * k), open_k=3, hole_max=1500 if small else None)), os.path.join(OUT, 'acc', nm + '.webp'))
                 drop_thin(os.path.join(OUT, 'acc', nm + '.webp'), thin_any=True, top=.3 if kind == 'stand' else .5, rel=.3)
@@ -330,7 +459,19 @@ def main():
                     solid[~mask] = 0
                     red = ((hsv[..., 0] < 7) | (hsv[..., 0] > 165)) & (hsv[..., 1] > 130) & (hsv[..., 2] > 120)
                     solid[cv2.dilate(red.astype(np.uint8), np.ones((5, 5), np.uint8)) > 0] = 0
-                    t = base.copy(); t[..., 3] = np.minimum(base[..., 3], solid * 255)
+                    # 毛束に重なっている手・腕・体（毛束なし画像で不透明で、髪の色でない所）は、毛束と一緒に動くと
+                    # 手が二重に見えるので、まわりの髪の色で塗りつぶす（インペイント）
+                    bh = (hsv[..., 0] >= 8) & (hsv[..., 0] <= 35) & (hsv[..., 1] > 35) & (hsv[..., 2] > 110)   # 素体の髪の色
+                    keep = cv2.dilate(bh.astype(np.uint8), np.ones((5, 5), np.uint8)) > 0                   # 髪とその輪郭線
+                    occl = (((nt[..., 3] > 200) | ~keep) & (solid > 0)).astype(np.uint8)   # 毛束なし画像で隠れる所は全部（手や顔が描かれている）
+                    occl = cv2.morphologyEx(occl, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+                    n3, l3, s3, _ = cv2.connectedComponentsWithStats(occl)
+                    for i3 in range(1, n3):
+                        if s3[i3, 4] < 60: occl[l3 == i3] = 0           # 髪の細い影は残す
+                    occl = cv2.dilate(occl, np.ones((7, 7), np.uint8))
+                    t = base.copy()
+                    t[..., :3] = cv2.inpaint(np.ascontiguousarray(base[..., :3]), occl * 255, 9, cv2.INPAINT_TELEA)
+                    t[..., 3] = np.minimum(base[..., 3], solid * 255)
                     saver(t, os.path.join(OUT, 'elis', f'stand_tail_{side}.webp'))
                     g_ = gem.copy(); g_[~mask] = False; g_[int(base.shape[0] * 0.2):, :] = False
                     gy, gx = np.where(g_)
@@ -339,6 +480,9 @@ def main():
             else:
                 print('skip (命名規則外):', nm); continue
             made.append(nm)
+    if 'stand_base_notails' in made:
+        fix_wave_hand()
+        strip_hair_bits()
     for nm in made:
         print('ok', nm)
 

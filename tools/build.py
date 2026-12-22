@@ -32,6 +32,7 @@ JS_ORDER = [
     'js/70_render.js',
     'js/80_result.js',
     'js/82_mini.js',
+    'js/83_polish.js',
     'js/85_shop.js',
     'js/86_extra.js',
     'js/87_stand_act.js',
@@ -44,8 +45,8 @@ JS_ORDER = [
 
 PROD_KEY = "const KEY='elis-mvp-v1';"
 DEV_KEY = "const KEY='elis-dev-v1';"
-DEV_BADGE = ('<div id="devBadge" style="position:fixed;top:6px;left:50%;transform:translateX(-50%);z-index:9;'
-             'background:#ff5c8a;color:#fff;font:800 12px sans-serif;padding:2px 10px;border-radius:10px;'
+DEV_BADGE = ('<div id="devBadge" style="position:fixed;left:6px;bottom:calc(126px + env(safe-area-inset-bottom));z-index:9;opacity:.85;'
+             'background:#ff5c8a;color:#fff;font:800 10px sans-serif;padding:2px 8px;border-radius:8px;'
              'pointer-events:none;white-space:nowrap">TEST版 <span class="ver" style="font-weight:500;opacity:.9">__BUILD_VER__</span></div>')
 # __BUILD_VER__ は公開時に tools/make_site.py が「コミットの短いID・日時（日本時間）」に置き換える。手元のビルドでは「手元ビルド」と表示
 
@@ -88,7 +89,7 @@ def main():
 
 def write_pwa(d, variant, html):
     """ホーム画面に追加（PWA）用の manifest と service worker を index.html の隣に書く。
-    service worker のキャッシュ名に index.html の中身のハッシュを入れ、更新したら古いキャッシュを捨てる"""
+    service worker のキャッシュ名に index.html と素材の中身のハッシュを入れ、更新したら古いキャッシュを捨てる"""
     import hashlib, json
     test = variant == 'dev'
     man = {'name': ('[TEST] ' if test else '') + '止まらないエリス！', 'short_name': ('TEST ' if test else '') + 'エリス',
@@ -102,7 +103,11 @@ def write_pwa(d, variant, html):
     for dd, _, fs in os.walk(os.path.join(ROOT, 'assets')):
         for f in fs:
             have.append(os.path.relpath(os.path.join(dd, f), ROOT).replace(os.sep, '/'))
-    ver = hashlib.sha1(html.encode('utf-8')).hexdigest()[:10]
+    # 画像だけ直したとき（index.html が同じとき）も古い画像のキャッシュを捨てるよう、素材の中身もハッシュに入れる
+    hs = hashlib.sha1(html.encode('utf-8'))
+    for f in sorted(have):
+        hs.update(f.encode('utf-8')); hs.update(open(os.path.join(ROOT, f), 'rb').read())
+    ver = hs.hexdigest()[:10]
     sw = '''// ビルドで自動生成（tools/build.py）。直接編集しない
 const CACHE='elis-%(ver)s';
 const PRE=%(pre)s;

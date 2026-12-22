@@ -40,6 +40,7 @@ function spawnRow(){
  const gap=t=>Math.max(150,R.v*t); // 次の列までの距離＝今の速さ×秒数（速いほど間隔も広がる）
  const lanes=[...Array(n).keys()].sort(()=>Math.random()-.5);
  const lx=i=>road.l+(i+.5)*lw;
+ if(eventRow(n,lx,gap))return;   // 道中の山場（83_polish.js）
  if(ST.id===3){const r3=Math.random();
   if(r3<.18){R.objs.push({k:'rail',x:lx(lanes[0]),y:-H*.7,len:H*.65,r:lw*.36});R.next+=gap(.75);return}
   if(r3<.38){const hole=lanes[0],g2=Math.random()<.5?lanes[1]:-1;
@@ -55,7 +56,7 @@ function spawnRow(){
   if(Math.random()<.5)R.objs.push(mkObj(Math.random()<.5?'rock':'slime',lx(lanes[1]),-60));
  }else{
   const cap=ST.id<=2?2:3,cnt=Math.min(cap,1+(Math.random()<Math.min(.5,.12+ml/900)?1:0)+(ST.id>=3&&Math.random()<Math.min(.2,ml/2500)?1:0));
-  for(let j=0;j<cnt;j++){const r=Math.random(),hardP=.06+Math.min(.16,ml/3000)+(ST.id-1)*.02;
+  for(let j=0;j<cnt;j++){const r=Math.random(),hardP=ST.id===1&&R.mode!=='endless'?0:.06+Math.min(.16,ml/3000)+(ST.id-1)*.02;   // ステージ1はかたい敵を出さない
    const k=r<.42?obsKind():(r<1-hardP?foeKind():'hard');
    R.objs.push(mkObj(k,lx(lanes[j]),-40-rnd(0,40)*U))}
  }
@@ -63,7 +64,7 @@ function spawnRow(){
 }
 function mkObj(k,x,y){
  const m=(R.dist-R.d0)/40+(ST.id-1)*250,o={k,x,y,r:ES*.3};
- if(k==='slime'){o.hp=o.max=7+m*.03;o.gold=2}
+ if(k==='slime'){o.hp=o.max=ST.id===1&&R.mode!=='endless'?4:7+m*.03;o.gold=2}   // ステージ1のスライムは強化なしの木の枝でも必ず倒せる固さ
  if(k==='imp'){o.hp=o.max=9+m*.035;o.gold=3}
  if(k==='guard'){o.hp=o.max=(12+m*.045)*(1-D.charm);o.gold=5;o.vx3=(Math.random()<.5?-1:1)*rnd(40,80)*W/390}
  if(k==='fire'){o.vx3=(Math.random()<.5?-1:1)*rnd(60,110)*W/390;o.r=ES*.24}
@@ -78,8 +79,7 @@ function spawnBossRow(){
  if(R.boss.ph==='enter'){R.next+=120;return} // 登場演出の間は何も流さない
  const n=5,lw=(road.r-road.l)/n,lx=i=>road.l+(i+.5)*lw,i=Math.floor(Math.random()*n);
  if(R.hp<R.hpMax&&R.dist>=R.healAt){R.objs.push({k:'heart',x:lx(i),y:-40,r:ES*.2});R.healAt=R.dist+rnd(6000,9000)}
- else if(Math.random()<.5)for(let k=0;k<4;k++)R.objs.push({k:'coin',x:lx(i),y:-30-k*36*U,r:ES*.14});
- else R.objs.push(mkObj(foeKind(),lx(i),-40));
+ else if(Math.random()<.5)R.objs.push(mkObj(foeKind(),lx(i),-40));   // ボス戦ではコインを流さない
  if(ST.id===2&&Math.random()<.35)R.objs.push({k:'wind',x:lx((i+2)%n),y:-50,r:lw*.5});
  R.next+=230;
 }

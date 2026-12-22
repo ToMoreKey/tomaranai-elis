@@ -42,6 +42,8 @@ def run_page(pg, url, key, dev=False):
     check('出発ボタンが有効', pg.is_enabled('#start'))
     check('拠点は下タブ6つで、開いたらホーム', pg.evaluate("document.querySelectorAll('#tabBar [data-tab]').length==6&&document.querySelector('#shop').dataset.tab=='home'&&!document.querySelector('#start').offsetParent"))
     pg.evaluate("document.querySelector('#tabBar [data-tab=rec]').click()")
+    check('ホームになかよし度と背景ボタン・ステージタブに★目標の欄がある', pg.evaluate("!!document.querySelector('#affChip')&&!!document.querySelector('#bgBtn')&&!!document.querySelector('#goalBox')"))
+    check('設定に画面の揺れ・文字の大きさ・左手モードがある', pg.evaluate("['shake','big','left'].every(k=>document.querySelector('[data-opt='+k+']'))"))
     if dev:
         before = pg.evaluate(f"()=>JSON.parse(localStorage.getItem('{key}')||'{{}}').coins||0")
         pg.click('#devGold'); pg.wait_for_timeout(200)
@@ -83,7 +85,9 @@ def run_page(pg, url, key, dev=False):
     check('実績「はじめの一転がり」が達成される', 'run1' in pg.evaluate(f"()=>JSON.parse(localStorage.getItem('{key}')).ach"))
     pg.click('#toShop'); pg.wait_for_timeout(400)
     check('ランから戻るとステージタブ', pg.evaluate("document.querySelector('#shop').dataset.tab=='stage'"))
-    check('あそびかたの選択が出る（ステージ1未クリアはエンドレス・デイリーが無効）', pg.evaluate("document.querySelectorAll('#mList [data-mode]').length==4&&document.querySelector('[data-mode=endless]').disabled"))
+    # ステージ1はやさしくしたので、最初のランでクリアすることがある。クリア済みならエンドレスが選べ、未クリアなら選べない
+    cl1 = pg.evaluate(f"()=>JSON.parse(localStorage.getItem('{key}')).cleared>=1")
+    check('あそびかたの選択が出る（ステージ1未クリアならエンドレス・デイリーが無効、クリア済みなら有効）', pg.evaluate("document.querySelectorAll('#mList [data-mode]').length==4") and pg.evaluate("document.querySelector('[data-mode=endless]').disabled") == (not cl1))
     pg.evaluate("document.querySelector('#openDex').click()"); pg.wait_for_timeout(300)
     check('図鑑が開く', pg.evaluate("document.querySelector('#panel').classList.contains('on')&&document.querySelectorAll('[data-dex]').length==16"))
     pg.evaluate("document.querySelector('#panelClose').click()"); pg.evaluate("document.querySelector('#openAch').click()"); pg.wait_for_timeout(300)

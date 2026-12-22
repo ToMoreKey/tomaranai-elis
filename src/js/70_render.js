@@ -230,12 +230,15 @@ function render(dt=0){
  const[sx,sy]=R&&state!=='shop'?shakeOffset(dt):[0,0];ctx.save();ctx.translate(sx,sy);
  drawBG();
  if(!R){ctx.restore();return}
+ drawAmbient();
  for(const p of R.parts)if(p.world){ctx.globalAlpha=1-p.t/p.life;heart(ctx,p.x,p.y,p.r/7,p.c);ctx.globalAlpha=1}
  if(R.intro>.4){ctx.fillStyle='#9aa0a6';ctx.beginPath();ctx.ellipse(R.ex,EY-ES*.6+(1.1-R.intro)*200*U,8,6,0,0,7);ctx.fill()}
  for(const o of R.objs)if(!o.fly)drawObj(o);
  if(ST.id!==3)drawBoss();
+ drawGate();
  drawPUAura();
  drawElis();
+ drawEmo();
  for(const o of R.objs)if(o.fly)drawObj(o);
  for(const p of R.parts){if(p.world)continue;const a=1-p.t/p.life;ctx.globalAlpha=a;
   if(p.star){star(ctx,p.x,p.y,p.r*(1+p.t*3),'#fff',0);ctx.font='800 18px "M PLUS Rounded 1c",sans-serif';ctx.textAlign='center';ctx.fillStyle='#fff';ctx.fillText('キラーン',p.x,p.y+26)}
@@ -248,7 +251,7 @@ function render(dt=0){
  ctx.restore();
  if(R.flash>0){ctx.fillStyle=`rgba(255,80,80,${R.flash})`;ctx.fillRect(0,0,W,H)}
  drawWarn();
- drawHUD();drawPUHud();
+ drawHUD();drawPolishHUD();drawPUHud();
  drawTut();
  drawCut();
 }

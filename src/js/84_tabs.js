@@ -14,6 +14,8 @@ function updSky(){const el=$('#homeSky'),k='sky-'+skyOf(new Date().getHours());i
 // ホームの衣装名・ステージタブのミッション1行・やることがあるタブの赤い点
 function renderTabs(){
  if(document.querySelector('#eqNow'))renderEqNow();
+ renderAff();applyHomeBg();renderGoals();
+ if(guideCheck()&&$('#shop').dataset.tab==='stage'&&!guideCheck.said){guideCheck.said=1;setTimeout(()=>toast('ゴールドがたまったよ！ 下の「強化」で攻撃力を上げてみよう'),600)}
  const sk=sv.skin&&sv.skins.includes(sv.skin)?SKINS.find(x=>x.id===sv.skin):null,ar=ARMORS.find(x=>x.id===sv.a);
  $('#homeSkin').textContent='👗 '+(sk?sk.name:ar?ar.name:'きがえる')+' ＞';
  if(sv.mis&&sv.mis.slots)$('#misMini').textContent=`📋 ミッション ${sv.mis.slots.length}つ挑戦中（ランク ${misRank()}）＞`;
@@ -47,9 +49,10 @@ $('#shop').addEventListener('click',e=>{
  const g=e.target.closest('[data-go]');if(g){setTab(g.dataset.go);if(g.dataset.sub)setSub(g.dataset.sub);SE.ui();return}
  if(e.target.closest('#misMini')){setTab('rec');SE.ui();return}
  if(e.target.closest('#homeSkin')){setTab('eq');setSub('s');SE.ui();return}
+ if(e.target.closest('#bgBtn')){nextHomeBg();SE.ui();return}
  if(e.target.closest('#zenBtn')){setZen(!$('#shop').classList.contains('zen'));SE.ui();return}
  if($('#shop').classList.contains('zen')&&e.target.closest('#homeSky')&&!e.target.closest('#standCv'))setZen(false);
 });
 if(IS_DEV)$('#layerSec').hidden=false;   // レイヤーの確認はテスト版だけ
 setInterval(updSky,60000);
-setSub('w');setTab('home');
+setSub('w');setTab('home');applyOpts();

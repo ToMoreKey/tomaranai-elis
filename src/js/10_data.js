@@ -56,17 +56,20 @@ const STORY=[
  {img:'assets/story/op_05.webp',who:'エリス',text:'わわわっ!? と、止まらないーーっ！',dx:'3%',dy:'2%'},
  {img:'assets/story/op_06.webp',who:'',text:'世界は、魔王城までずっと下り坂。こうして、止まらない冒険が始まった。',dx:'0',dy:'3%'}];
 const KEY='elis-mvp-v1';
-const DEF={coins:0,L:{atk:0,spd:0,cute:0},own:['branch','traveler','none'],w:'branch',a:'traveler',acc:'none',best:0,stage:1,cleared:0,tut:0,seenOP:0,opt:{se:1,vib:1,sev:.8,bgm:.5},
- mode:'stage',stars:{},stat:{dist:0,kills:0,runs:0,combo:0,winds:0},dex:{},ach:[],title:'',endBest:0,daily:{day:'',done:0,count:0},talk:{},seenED:0,bestScore:0,skins:[],skin:'',gacha:{n:0}};
+const DEF={coins:0,L:{atk:0,spd:0,cute:0},own:['branch','traveler','none'],w:'branch',a:'traveler',acc:'none',best:0,stage:1,cleared:0,tut:0,seenOP:0,opt:{se:1,vib:1,sev:.8,bgm:.5,shake:1,big:0,left:0},
+ mode:'stage',stars:{},stat:{dist:0,kills:0,runs:0,combo:0,winds:0},dex:{},ach:[],title:'',endBest:0,daily:{day:'',done:0,count:0},talk:{},seenED:0,bestScore:0,skins:[],skin:'',gacha:{n:0},aff:0,affDay:null,homeBg:'auto',week:null,dexDone:0,guideUp:0};
 let sv=null;
 try{sv=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-sv=Object.assign(JSON.parse(JSON.stringify(DEF)),sv||{});sv.opt=Object.assign({se:1,vib:1,sev:.8,bgm:.5},sv.opt||{});if(sv.opt.se===0){sv.opt.sev=0;sv.opt.se=1}
+sv=Object.assign(JSON.parse(JSON.stringify(DEF)),sv||{});sv.opt=Object.assign({se:1,vib:1,sev:.8,bgm:.5,shake:1,big:0,left:0},sv.opt||{});if(sv.opt.se===0){sv.opt.sev=0;sv.opt.se=1}
 sv.stat=Object.assign({},DEF.stat,sv.stat||{});sv.daily=Object.assign({},DEF.daily,sv.daily||{});if(!sv.own.includes('none'))sv.own.push('none');
+if(sv.L.atk+sv.L.spd+sv.L.cute>0)sv.guideUp=1;
 // 既存のセーブ（チュートリアル導入前）で遊んだ人には、チュートリアルを出さない
 try{if(sv.best>0&&!('tut' in (JSON.parse(localStorage.getItem(KEY)||'{}')||{})))sv.tut=1}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(sv))}catch(e){}};
 const W_=()=>WEAPONS.find(x=>x.id===sv.w)||WEAPONS[0],A_=()=>ARMORS.find(x=>x.id===sv.a)||ARMORS[0];
 function stats(){const w=W_(),a=A_();return{
  atk:5+3*sv.L.atk+w.atk+a.atk, spd:1+sv.L.spd+w.spd+a.spd, cute:Math.max(0,2*sv.L.cute+w.cute+a.cute), hp:3+(a.hp||0), bounce:a.bounce||0, magnet:a.magnet||0, wind:w.wind||1, pico:w.pico||0}}
-const derive=s=>({top:360+34*s.spd,acc:70+8*s.spd,keep:Math.min(.92,.5+.025*s.spd+s.bounce),mult:1+s.cute*.08,charm:Math.min(.3,s.cute*.015)});
+// スピードは上げすぎると速すぎるので、6を超えた分は伸びをゆるやかにし、最高速は640で頭打ち
+const spdUp=(s,a,b)=>a*Math.min(s,6)+b*Math.max(0,s-6);
+const derive=s=>({top:Math.min(640,360+spdUp(s.spd,22,8)),acc:70+spdUp(s.spd,6,2),keep:Math.min(.92,.5+.025*s.spd+s.bounce),mult:1+s.cute*.08,charm:Math.min(.3,s.cute*.015)});
 const upCost=l=>Math.round(15*Math.pow(1.38,l));

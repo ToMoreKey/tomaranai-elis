@@ -2,7 +2,7 @@
 function renderShop(){
  const s=stats(),d=derive(s);
  $('#coinPill').textContent=sv.coins+' G';
- {const t=ACHS.find(a=>a.id===sv.title);$('#titleTxt').textContent=t?'称号「'+t.name+'」':'拠点'}
+ {const t=ACHS.find(a=>a.id===sv.title);$('#titleTxt').textContent=t?'称号「'+t.name+'」':''}
  renderExtra();renderQuality();renderGacha();renderTabs();
  $('#bestTxt').textContent=(sv.cleared>=STAGES.length?'全ステージクリア！ ':'')+(sv.best?`ベスト記録 ${sv.best} m・ベストスコア ${(sv.bestScore||0).toLocaleString()} pt`:'まずは一回転がってみよう');
  const rows=[['atk','攻撃力',s.atk,'敵を吹き飛ばす基礎威力'],['spd','スピード',s.spd,`最高速 ${d.top}・減速耐性 ${Math.round(d.keep*100)}%`],['cute','かわいさ',s.cute,`おひねり ×${d.mult.toFixed(2)}・応援${s.cute>=10?'＋回復':''}`]];
@@ -14,7 +14,7 @@ function renderShop(){
  $('#sList').innerHTML=STAGES.map(st=>{const open=st.id<=sv.cleared+1,on=sv.stage===st.id;
   const sr=starsOf(st.id).map(x=>x?'★':'☆').join('');
   return`<button class="chip${on?' eq':''}" data-st="${st.id}" ${open?'':'disabled style="opacity:.5"'}>${st.id}. ${st.name}${open?' <span style="color:#e0a000">'+sr+'</span>':''}<em>${!open?'前のステージをクリアで解放':sv.cleared>=st.id?'クリア済み・ボス '+BOSSES[st.boss].name:'ボスまで '+st.bossAt+' m'}</em></button>`}).join('');
- $('#optList').innerHTML=[['vib','振動（対応端末のみ）']].map(([k,n])=>`<button class="chip${sv.opt[k]?' eq':''}" data-opt="${k}">${n}<em>${sv.opt[k]?'ON':'OFF'}</em></button>`).join('');
+ $('#optList').innerHTML=[['vib','振動（対応端末のみ）'],['shake','画面の揺れ'],['big','文字を大きく'],['left','左手モード（ボタンを左右入れかえ）']].map(([k,n])=>`<button class="chip${sv.opt[k]?' eq':''}" data-opt="${k}">${n}<em>${sv.opt[k]?'ON':'OFF'}</em></button>`).join('');
  $('#wList').innerHTML=WEAPONS.map(x=>chip(x,'w')).join('');
  $('#aList').innerHTML=ARMORS.map(x=>chip(x,'a')).join('');
 }
@@ -27,23 +27,26 @@ const SAY={
  back:['ただいま〜！','目が回った〜','もう一回、転がろっか！']};
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 let sayT=0,lastTouch=0;
-function elisSay(t){const b=$('#elisSay');b.textContent=t;b.classList.add('on');clearTimeout(sayT);sayT=setTimeout(()=>b.classList.remove('on'),2400)}
+// セリフはホーム下のセリフ窓に出す（B案）。1文字ずつ表示し、次のセリフまで残す
+function elisSay(t){const b=$('#elisSay');b.classList.remove('idle');clearInterval(sayT);let i=0;
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches){b.textContent=t;return}
+ b.textContent='';sayT=setInterval(()=>{i++;b.textContent=t.slice(0,i);if(i>=t.length)clearInterval(sayT)},35)}
 function elisMove(cls){standWake();standAct(cls==='spin'?'spin':'hop',false)}   // 動きは 87_stand_act.js の standAct にまとめた
 // #shop の縦スクロールと競合しない 10px 閾値・長押し除外のタップ判定
 {const scv=$('#standCv');scv.style.touchAction='pan-y';let tap=null;
  scv.addEventListener('pointerdown',e=>{if(e.button&&e.button!==0)return;tap={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now(),ng:false}});
  scv.addEventListener('pointermove',e=>{if(!tap||tap.id!==e.pointerId||tap.ng)return;if(Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>=10)tap.ng=true});
  scv.addEventListener('pointerup',e=>{if(!tap||tap.id!==e.pointerId)return;const ok=!tap.ng&&(performance.now()-tap.t<=350);tap=null;
-  if(ok){audioInit();lastTouch=Date.now();standTap();tone(660,.08,'square',.08,1.5)}});
+  if(ok){audioInit();lastTouch=Date.now();standTap();affAdd(1,'tap');tone(660,.08,'square',.08,1.5)}});
  scv.addEventListener('pointercancel',()=>{tap=null});}
-setInterval(()=>{if(state==='shop'&&$('#shop').classList.contains('on')&&Date.now()-lastTouch>8000&&Math.random()<.35)elisSay(pick(SAY.idle))},6000);
+setInterval(()=>{if(state==='shop'&&$('#shop').classList.contains('on')&&Date.now()-lastTouch>8000&&Math.random()<.35)elisSay(homeLine())},6000);
 $('#shop').addEventListener('click',e=>{
  const u=e.target.closest('[data-up]'),q=e.target.closest('[data-eq]'),st=e.target.closest('[data-st]');
  if(st){sv.stage=+st.dataset.st;sv.mode='stage';ST=STAGES[sv.stage-1];save();renderShop();SE.ui()}
- const op=e.target.closest('[data-opt]');if(op){const k=op.dataset.opt;sv.opt[k]=sv.opt[k]?0:1;save();renderShop();SE.ui();if(k==='vib')vib(60)}
+ const op=e.target.closest('[data-opt]');if(op){const k=op.dataset.opt;sv.opt[k]=sv.opt[k]?0:1;save();applyOpts();renderShop();SE.ui();if(k==='vib')vib(60)}
  if(e.target.closest('#replayOP'))playOpening(true);
  audioInit();
- if(u){const k=u.dataset.up,c=upCost(sv.L[k]);if(sv.coins>=c){sv.coins-=c;sv.L[k]++;save();renderShop();SE.buy();lastTouch=Date.now();standWake();standAct('guts')}}
+ if(u){const k=u.dataset.up,c=upCost(sv.L[k]);if(sv.coins>=c){sv.coins-=c;sv.L[k]++;sv.guideUp=1;save();renderShop();SE.buy();lastTouch=Date.now();standWake();standAct('guts')}}
  if(q){const[kind,id]=q.dataset.eq.split(':'),it=(kind==='w'?WEAPONS:ARMORS).find(x=>x.id===id);
   if(!sv.own.includes(id)){if(sv.coins<it.cost||(it.req&&sv.cleared<it.req))return;sv.coins-=it.cost;sv.own.push(id);toastAch(checkAch())}
   sv[kind]=id;save();compose();renderShop();SE.ui();lastTouch=Date.now();elisMove('spin');elisSay(pick(SAY.equip))}

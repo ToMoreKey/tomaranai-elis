@@ -21,8 +21,10 @@ function updBoss(dt){
   B.x+=(B.tx-B.x)*Math.min(1,dt*2);if(Math.abs(B.tx-B.x)<6)B.tx=lim(rnd(road.l,road.r));
   // 攻撃：落とす場所を0.7秒前に予告（赤い線と！・ピコン）してから撃つ。当たるとハートが減る
   if(B.shotK){B.st-=dt;if(B.st<=0){B.st=rnd(.8,1.2);const lw=(road.r-road.l)/5,x=Math.random()<.5?R.ex:B.x+rnd(-B.r*.4,B.r*.4),lane=Math.max(0,Math.min(4,Math.floor((x-road.l)/lw)));
-   (B.pend=B.pend||[]).push({x:road.l+(lane+.5)*lw,t:.7});SE.warn()}}
-  if(B.kind==='king'&&Math.random()<dt*.6)R.objs.push(Object.assign(mkObj('slime',B.x,B.y+B.r*.6),{vy:60*U}));
+   (B.pend=B.pend||[]).push({x:road.l+(lane+.5)*lw,t:.7});
+   if(B.p2){const l2=lane+(lane>=2?-2:2);B.pend.push({x:road.l+(l2+.5)*lw,t:.85});B.st*=.85}   // 本気モード：2か所に落とす
+   SE.warn()}}
+  if(B.kind==='king'&&Math.random()<dt*(B.p2?1.1:.6))R.objs.push(Object.assign(mkObj('slime',B.x,B.y+B.r*.6),{vy:60*U}));
   if(B.t>B.idle){B.ph='warn';B.t=0;B.tx=lim(R.ex)}return}
  if(B.ph==='warn'){B.x+=(B.tx-B.x)*Math.min(1,dt*5);if(B.t>.75){B.ph='dash';B.t=0;B.hitDone=0}return}
  if(B.ph==='dash'){B.y+=1100*U*dt;
@@ -33,12 +35,13 @@ function updBoss(dt){
 function bossHit(B){
  const dmg=S.atk*(1+R.v/300);B.ph='back';B.sq=.3;B.flash=.2;
  if(dmg>=B.guard&&R.v>=(B.minV||0)){
-  B.hp-=dmg;R.combo++;R.score+=Math.round(dmg*5);R.maxCombo=Math.max(R.maxCombo,R.combo);
+  B.hp-=dmg;R.combo++;feverCheck();
+  if(!B.p2&&B.hp>0&&B.hp<B.max/2){B.p2=1;B.idle*=.7;cutin('本気モード！','#ff3b5c');txt(W/2,H*.3,B.name+'が本気になった！','#ff9b9b',22)}   // 後半：動きが速くなり、攻撃が増えるR.score+=Math.round(dmg*5);R.maxCombo=Math.max(R.maxCombo,R.combo);
   burst(B.x,B.y+B.r*.5,'#fff',16,420);txt(B.x,B.y+B.r,Math.round(dmg)+' ダメージ','#ffd23f',24);
   SE.bossHit();if(S.pico)SE.pico();shake(5,.15);hitstop(.06);
   if(B.cushion){R.v*=.8;txt(R.ex,EY-ES*.7,'ぽよーん！','#fff',24)}else R.v=Math.min(D.top*1.2,R.v+30);
   if(B.hp<=0){B.hp=0;B.ph='dead';B.fly={vx:rnd(-40,40),vy:-900*U,s:1,a:0,va:rnd(-6,6)};
-   R.clear=1;R.kills++;R.score+=2000*ST.id;shake(14,.6);hitstop(.28);R.bossT=R.t-R.bossT0;dexKill('boss_'+B.kind);R.coins+=B.gold*D.mult*ST.coin;R.end=2.4;cutin('とどめっ！','#ffb02e');SE.kill();txt(W/2,H*.42,'撃破！','#ffd23f',42)}
+   R.clear=1;R.kills++;R.score+=2000*ST.id;shake(14,.6);hitstop(.28);R.bossT=R.t-R.bossT0;dexKill('boss_'+B.kind);R.coins+=B.gold*D.mult*ST.coin;R.end=R.mode==='endless'?2.4:GOAL_T;cutin('とどめっ！','#ffb02e');SE.kill();txt(W/2,H*.42,'撃破！','#ffd23f',42)}
  }else{R.v*=.5;burst(B.x,B.y+B.r*.5,'#c9d6e3',10,260);hurt('ガキーン！');SE.bounce();txt(B.x,B.y+B.r,R.v<(B.minV||0)?'スピード不足！':'かたい！','#fff',22)}
 }
 const OBS={rock:['#9aa0a6','ゴツン！'],crate:['#b07a45','バキッ！'],cow:['#fff','モォ〜！'],shell:['#555','ドカン！'],
